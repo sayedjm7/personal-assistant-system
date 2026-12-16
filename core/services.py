@@ -1,5 +1,6 @@
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
+import math
 
 from django.core.exceptions import ValidationError
 from django.db.models import Q
@@ -240,7 +241,7 @@ class FinanceService:
             amount_dec = Decimal(str(amount))
         except (InvalidOperation, TypeError, ValueError) as exc:
             raise ValidationError('Budget amount must be a valid number.') from exc
-        if amount_dec <= 0:
+        if not amount_dec.is_finite() or amount_dec <= 0:
             raise ValidationError('Budget amount must be greater than 0.')
 
         if start_date is None or end_date is None:
@@ -254,7 +255,7 @@ class FinanceService:
             threshold_val = float(threshold)
         except (TypeError, ValueError) as exc:
             raise ValidationError('Threshold must be a number between 0 and 100.') from exc
-        if threshold_val < 0 or threshold_val > 100:
+        if not math.isfinite(threshold_val) or threshold_val < 0 or threshold_val > 100:
             raise ValidationError('Threshold must be between 0 and 100.')
 
     @staticmethod
@@ -268,7 +269,7 @@ class FinanceService:
             amount_dec = Decimal(str(amount))
         except (InvalidOperation, TypeError, ValueError) as exc:
             raise ValidationError('Expense amount must be a valid number.') from exc
-        if amount_dec <= 0:
+        if not amount_dec.is_finite() or amount_dec <= 0:
             raise ValidationError('Expense amount must be greater than 0.')
 
         if date is None:

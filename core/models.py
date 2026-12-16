@@ -1,4 +1,5 @@
 from decimal import Decimal
+import math
 
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.core.exceptions import ValidationError
@@ -261,7 +262,7 @@ class Goal(models.Model):
         except (TypeError, ValueError) as exc:
             raise ValidationError('Progress must be a number between 0 and 100.') from exc
 
-        if numeric_value < 0 or numeric_value > 100:
+        if not math.isfinite(numeric_value) or numeric_value < 0 or numeric_value > 100:
             raise ValidationError('Progress must be between 0 and 100.')
 
         self.progress = numeric_value

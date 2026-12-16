@@ -5,6 +5,7 @@ from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
@@ -63,8 +64,12 @@ def login_view(request):
             user = form.get_user()
             login(request, user)
             messages.success(request, 'Welcome back!')
-            next_url = request.POST.get('next') or request.GET.get('next')
-            if next_url and next_url.startswith('/'):
+            next_url = (request.POST.get('next') or request.GET.get('next') or '').strip()
+            if next_url and url_has_allowed_host_and_scheme(
+                next_url,
+                allowed_hosts={request.get_host()},
+                require_https=request.is_secure(),
+            ):
                 return redirect(next_url)
             return redirect('dashboard')
     else:
@@ -73,7 +78,7 @@ def login_view(request):
     return render(
         request,
         'core/auth/login.html',
-        {'form': form, 'next': request.GET.get('next', '')},
+        {'form': form, 'next': request.POST.get('next') or request.GET.get('next', '')},
     )
 
 
@@ -600,9 +605,13 @@ def goal_delete_view(request, pk):
 # =============================================================================
 
 def _safe_next_url(request, fallback='dashboard'):
-    """Return a safe relative redirect target from POST 'next', or fallback URL name."""
+    """Return a safe same-host redirect target from POST 'next', or fallback URL name."""
     next_url = (request.POST.get('next') or '').strip()
-    if next_url.startswith('/') and not next_url.startswith('//'):
+    if next_url and url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
         return next_url
     return fallback
 
@@ -718,7 +727,11 @@ def event_reminder_delete_view(request, pk, reminder_pk):
     NotificationService.remove_event_reminder(request.user, event, reminder.pk)
     messages.success(request, 'Event reminder removed.')
     next_url = (request.POST.get('next') or '').strip()
-    if next_url.startswith('/') and not next_url.startswith('//'):
+    if next_url and url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
         return redirect(next_url)
     return redirect('event_edit', pk=event.pk)
 
