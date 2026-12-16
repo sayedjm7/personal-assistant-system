@@ -1,0 +1,294 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Financial Activity Summary — Personal Assistant{% endblock %}
+{% block page_title %}Financial Activity Summary{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <p class="page-subtitle">Filter expenses by date range and category to inspect visual spending breakdowns and transaction totals.</p>
+    <div class="btn-group">
+        <a href="{% url 'summaries' %}" class="btn btn-secondary">All Summaries</a>
+        <a href="{% url 'financial_status' %}" class="btn btn-outline-primary">Review Budget Status</a>
+        <a href="{% url 'expense_create' %}" class="btn btn-primary">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <span>Record Expense</span>
+        </a>
+    </div>
+</div>
+
+<!-- Compact Horizontal Filter Bar Card (FR40) -->
+<section class="filter-bar-card" aria-label="Filter financial activity">
+    <form method="get" action="{% url 'financial_summary' %}" novalidate>
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger mb-2" role="alert">
+                <div class="alert-content">
+                    {% for error in form.non_field_errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
+        <div class="filter-bar-row">
+            <div class="filter-bar-field">
+                <label for="{{ form.start_date.id_for_label }}" class="form-label">Start Date</label>
+                {{ form.start_date }}
+                {% for error in form.start_date.errors %}
+                    <div class="field-error">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="filter-bar-field">
+                <label for="{{ form.end_date.id_for_label }}" class="form-label">End Date</label>
+                {{ form.end_date }}
+                {% for error in form.end_date.errors %}
+                    <div class="field-error">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="filter-bar-field">
+                <label for="{{ form.category.id_for_label }}" class="form-label">Category</label>
+                {{ form.category }}
+                {% if categories %}
+                    <datalist id="finance-categories-list">
+                        {% for cat in categories %}
+                            <option value="{{ cat }}"></option>
+                        {% endfor %}
+                    </datalist>
+                {% endif %}
+                {% for error in form.category.errors %}
+                    <div class="field-error">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="filter-bar-actions">
+                <button type="submit" class="btn btn-primary btn-sm">
+                    <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+                    <span>Apply</span>
+                </button>
+                {% if has_filters %}
+                    <a href="{% url 'financial_summary' %}" class="btn btn-secondary btn-sm">Reset</a>
+                {% endif %}
+            </div>
+        </div>
+    </form>
+</section>
+
+<!-- Top KPI Cards -->
+<div class="bento-kpi-grid bento-kpi-grid-3 mb-2" aria-label="Financial summary metrics">
+    <div class="bento-kpi-card">
+        <span class="bento-kpi-icon" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+        </span>
+        <div class="bento-kpi-body">
+            <div class="bento-kpi-label">Filtered Total Spent</div>
+            <div class="bento-kpi-value mono-num">{{ total_amount|floatformat:2 }}</div>
+            <div class="bento-kpi-meta">Avg. {{ average_expense|floatformat:2 }} per transaction</div>
+        </div>
+    </div>
+
+    <div class="bento-kpi-card">
+        <span class="bento-kpi-icon is-info" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+        </span>
+        <div class="bento-kpi-body">
+            <div class="bento-kpi-label">Matching Transactions</div>
+            <div class="bento-kpi-value">{{ expense_count }}</div>
+            <div class="bento-kpi-meta">Across {{ category_breakdown|length }} categor{{ category_breakdown|length|pluralize:"y,ies" }}</div>
+        </div>
+    </div>
+
+    <div class="bento-kpi-card">
+        <span class="bento-kpi-icon is-success" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+        </span>
+        <div class="bento-kpi-body">
+            <div class="bento-kpi-label">Active Filter</div>
+            {% if has_filters %}
+                <div class="filter-summary-chips">
+                    {% if start_date %}
+                        <span class="filter-chip">From {{ start_date|date:"M j, Y" }}</span>
+                    {% endif %}
+                    {% if end_date %}
+                        <span class="filter-chip">To {{ end_date|date:"M j, Y" }}</span>
+                    {% endif %}
+                    {% if category %}
+                        <span class="filter-chip">{{ category }}</span>
+                    {% endif %}
+                </div>
+            {% else %}
+                <div class="bento-kpi-value">All Activity</div>
+                <div class="bento-kpi-meta">All dates &middot; All categories</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Horizontal Visual Breakdown by Category -->
+{% if category_breakdown %}
+<section class="card mb-2" aria-labelledby="heading-category-breakdown">
+    <div class="card-header-row mb-2">
+        <div>
+            <h2 id="heading-category-breakdown" class="section-heading mb-0">Spending by Category</h2>
+            <p class="text-muted small-text mb-0">Visual share of filtered spending grouped by category.</p>
+        </div>
+        <span class="badge badge-category">{{ category_breakdown|length }} categor{{ category_breakdown|length|pluralize:"y,ies" }}</span>
+    </div>
+
+    <div class="category-breakdown-list">
+        {% for row in category_breakdown %}
+            <div class="category-breakdown-item">
+                <div class="category-breakdown-head">
+                    <div class="category-breakdown-left">
+                        <span class="ledger-category-tag" data-category-pill="{{ row.category }}">
+                            <span class="ledger-category-dot" aria-hidden="true"></span>
+                            <span>{{ row.category }}</span>
+                        </span>
+                        <span class="category-breakdown-count">{{ row.count }} transaction{{ row.count|pluralize }}</span>
+                    </div>
+                    <div class="category-breakdown-right">
+                        <span class="category-breakdown-pct">{{ row.percentage|floatformat:1 }}%</span>
+                        <span class="category-breakdown-total">{{ row.total|floatformat:2 }}</span>
+                    </div>
+                </div>
+                <div class="category-bar-track"
+                     role="progressbar"
+                     aria-valuenow="{{ row.percentage|floatformat:0 }}"
+                     aria-valuemin="0"
+                     aria-valuemax="100"
+                     aria-label="{{ row.category }} {{ row.percentage|floatformat:1 }} percent of filtered spending">
+                    <div class="category-bar-fill"
+                         data-category-bar="{{ row.category }}"
+                         style="width: {{ row.percentage|floatformat:0 }}%;"></div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<!-- Refined Filtered Transaction Ledger -->
+<section class="card ledger-card" aria-labelledby="heading-filtered-expenses">
+    <div class="card-header-row">
+        <div>
+            <h2 id="heading-filtered-expenses" class="section-heading mb-0">Filtered Transactions</h2>
+            <p class="text-muted small-text mb-0">
+                {% if has_filters %}
+                    Showing expenses{% if start_date %} from {{ start_date|date:"Y-m-d" }}{% endif %}{% if end_date %} to {{ end_date|date:"Y-m-d" }}{% endif %}{% if category %} in category "{{ category }}"{% endif %}.
+                {% else %}
+                    Showing all recorded expenses.
+                {% endif %}
+            </p>
+        </div>
+        <a href="{% url 'expenses_list' %}" class="btn btn-secondary btn-sm">Manage Expenses</a>
+    </div>
+
+    {% if expenses %}
+        <div class="table-responsive">
+            <table class="data-table ledger-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Description</th>
+                        <th>Category</th>
+                        <th class="text-right">Amount</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for expense in expenses %}
+                        <tr>
+                            <td class="ledger-date">
+                                <span class="ledger-date-badge">
+                                    <svg class="icon icon-xs" viewBox="0 0 24 24" aria-hidden="true">
+                                        <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                                    </svg>
+                                    <span>{{ expense.date|date:"M j" }}</span>
+                                    <span class="ledger-date-year">{{ expense.date|date:"Y" }}</span>
+                                </span>
+                            </td>
+                            <td class="ledger-desc">
+                                {% if expense.description %}
+                                    {{ expense.description }}
+                                {% else %}
+                                    <span class="ledger-desc-muted">No description</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="ledger-category-tag" data-category-pill="{{ expense.category }}">
+                                    <span class="ledger-category-dot" aria-hidden="true"></span>
+                                    <span>{{ expense.category }}</span>
+                                </span>
+                            </td>
+                            <td class="text-right ledger-amount">{{ expense.amount|floatformat:2 }}</td>
+                            <td class="actions-cell">
+                                <a href="{% url 'expense_edit' expense.pk %}"
+                                   class="icon-btn"
+                                   title="Edit expense"
+                                   aria-label="Edit {{ expense.category }} expense">
+                                    <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                                    </svg>
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr class="table-total-row">
+                        <td colspan="3"><strong>Total ({{ expense_count }} expense{{ expense_count|pluralize }})</strong></td>
+                        <td class="text-right ledger-amount">{{ total_amount|floatformat:2 }}</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <span class="empty-state-icon" aria-hidden="true">
+                <svg class="icon icon-xl" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+            </span>
+            {% if has_filters %}
+                <p class="empty-state-title">No expenses match your filters</p>
+                <p class="text-muted">Adjust the date range or category filter to view matching expenses.</p>
+                <a href="{% url 'financial_summary' %}" class="btn btn-secondary mt-1">Reset Filters</a>
+            {% else %}
+                <p class="empty-state-title">No expenses recorded yet</p>
+                <p class="text-muted">Record your first expense to generate a financial activity summary.</p>
+                <a href="{% url 'expense_create' %}" class="btn btn-primary mt-1">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    <span>Record Expense</span>
+                </a>
+            {% endif %}
+        </div>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        function categoryTone(name) {
+            var str = (name || '').trim().toLowerCase();
+            var hash = 0;
+            for (var i = 0; i < str.length; i++) {
+                hash = ((hash << 5) - hash) + str.charCodeAt(i);
+                hash |= 0;
+            }
+            return Math.abs(hash) % 6;
+        }
+
+        document.querySelectorAll('[data-category-pill]').forEach(function (el) {
+            el.setAttribute('data-cat-tone', String(categoryTone(el.getAttribute('data-category-pill'))));
+        });
+
+        document.querySelectorAll('[data-category-bar]').forEach(function (el) {
+            el.setAttribute('data-cat-tone', String(categoryTone(el.getAttribute('data-category-bar'))));
+        });
+    })();
+</script>
+{% endblock %}

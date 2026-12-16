@@ -1,0 +1,93 @@
+{% extends 'core/base.html' %}
+
+{% block title %}{% if is_edit %}Edit Goal{% else %}New Goal{% endif %} — Personal Assistant{% endblock %}
+{% block page_title %}{% if is_edit %}Edit Goal{% else %}New Goal{% endif %}{% endblock %}
+
+{% block content %}
+<section class="modal-form-card">
+    <header class="modal-form-header">
+        <div class="modal-form-heading">
+            <span class="modal-form-icon" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <circle cx="12" cy="12" r="6"></circle>
+                    <circle cx="12" cy="12" r="2"></circle>
+                </svg>
+            </span>
+            <div>
+                <p class="modal-form-subtitle">
+                    {% if is_edit %}
+                        Update your goal title or progress percentage (0&ndash;100%).
+                    {% else %}
+                        New goals start at 0% progress with Active status.
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+        <a href="{% url 'goals_list' %}" class="btn btn-ghost btn-sm">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+            <span>Back</span>
+        </a>
+    </header>
+
+    <form method="post" novalidate class="modal-form-body">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger" role="alert">
+                <div class="alert-content">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                    <div>
+                        {% for error in form.non_field_errors %}
+                            <div>{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+
+        <div class="form-group">
+            <label for="{{ form.title.id_for_label }}" class="form-label">Goal Title</label>
+            {{ form.title }}
+            {% for error in form.title.errors %}
+                <div class="field-error">{{ error }}</div>
+            {% endfor %}
+        </div>
+
+        {% if is_edit %}
+            <div class="form-row">
+                <div class="form-group mb-0">
+                    <label for="{{ form.progress.id_for_label }}" class="form-label">Progress (%)</label>
+                    {{ form.progress }}
+                    <div class="form-hint mt-1">
+                        Setting progress to 100% marks the goal as Completed; lowering below 100% sets it back to Active.
+                    </div>
+                    {% for error in form.progress.errors %}
+                        <div class="field-error">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="form-group mb-0">
+                    <span class="form-label">Current Status</span>
+                    <div class="readonly-field">
+                        <span class="badge {% if goal.status == 'Completed' %}badge-status-completed{% else %}badge-status-active{% endif %}">
+                            {{ goal.status }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <div class="form-info-callout">
+                Initial progress will be set to <strong>0%</strong> and status to <strong>Active</strong>.
+            </div>
+        {% endif %}
+
+        <div class="modal-form-footer">
+            <a href="{% url 'goals_list' %}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">
+                {% if is_edit %}Update Goal{% else %}Save Goal{% endif %}
+            </button>
+        </div>
+    </form>
+</section>
+{% endblock %}

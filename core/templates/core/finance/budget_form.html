@@ -1,0 +1,115 @@
+{% extends 'core/base.html' %}
+
+{% block title %}{% if is_edit %}Edit Budget{% else %}New Budget{% endif %} — Personal Assistant{% endblock %}
+{% block page_title %}{% if is_edit %}Edit Budget{% else %}New Budget{% endif %}{% endblock %}
+
+{% block content %}
+<section class="modal-form-card">
+    <header class="modal-form-header">
+        <div class="modal-form-heading">
+            <span class="modal-form-icon" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path>
+                    <path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path>
+                    <path d="M18 12a2 2 0 0 0 0 4h4v-4z"></path>
+                </svg>
+            </span>
+            <div>
+                <p class="modal-form-subtitle">
+                    {% if is_edit %}
+                        Update your budget limit, date range, category, or alert threshold.
+                    {% else %}
+                        Set a spending limit for a date range. Leave category blank to cover all expenses in that period.
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+        <a href="{% url 'budgets_list' %}" class="btn btn-ghost btn-sm">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+            <span>Back</span>
+        </a>
+    </header>
+
+    <form method="post" novalidate class="modal-form-body">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger" role="alert">
+                <div class="alert-content">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                    <div>
+                        {% for error in form.non_field_errors %}
+                            <div>{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="{{ form.amount.id_for_label }}" class="form-label">Budget Amount</label>
+                {{ form.amount }}
+                <div class="form-hint mt-1">Must be greater than 0.</div>
+                {% for error in form.amount.errors %}
+                    <div class="field-error">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.threshold.id_for_label }}" class="form-label">Alert Threshold (%)</label>
+                {{ form.threshold }}
+                <div class="form-hint mt-1">Percentage (0&ndash;100%) at which a warning alert triggers.</div>
+                {% for error in form.threshold.errors %}
+                    <div class="field-error">{{ error }}</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="{{ form.start_date.id_for_label }}" class="form-label">Start Date</label>
+                {{ form.start_date }}
+                {% for error in form.start_date.errors %}
+                    <div class="field-error">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.end_date.id_for_label }}" class="form-label">End Date</label>
+                {{ form.end_date }}
+                {% for error in form.end_date.errors %}
+                    <div class="field-error">{{ error }}</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="form-group mb-0">
+            <label for="{{ form.category.id_for_label }}" class="form-label">
+                Category <span class="form-hint">(optional)</span>
+            </label>
+            {{ form.category }}
+            {% if categories %}
+                <datalist id="finance-categories-list">
+                    {% for cat in categories %}
+                        <option value="{{ cat }}"></option>
+                    {% endfor %}
+                </datalist>
+            {% endif %}
+            <div class="form-hint mt-1">
+                Leave blank to apply this budget to <strong>all expenses</strong> within the selected dates.
+            </div>
+            {% for error in form.category.errors %}
+                <div class="field-error">{{ error }}</div>
+            {% endfor %}
+        </div>
+
+        <div class="modal-form-footer">
+            <a href="{% url 'budgets_list' %}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">
+                {% if is_edit %}Update Budget{% else %}Save Budget{% endif %}
+            </button>
+        </div>
+    </form>
+</section>
+{% endblock %}

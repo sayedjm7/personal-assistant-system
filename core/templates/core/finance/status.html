@@ -1,0 +1,421 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Review Financial Status — Personal Assistant{% endblock %}
+{% block page_title %}Financial Status{% endblock %}
+
+{% block content %}
+<!-- Financial Overview Hero Banner -->
+<section class="finance-hero-banner" aria-label="Financial status overview">
+    <div class="finance-hero-main">
+        <div class="finance-hero-eyebrow">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                <line x1="18" y1="20" x2="18" y2="10"></line>
+                <line x1="12" y1="20" x2="12" y2="4"></line>
+                <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+            <span>Real-Time Health Check</span>
+        </div>
+        <p class="finance-hero-subtitle">Inspect total spent, remaining budget, and threshold or exceeded alerts by budget, period, or category.</p>
+
+        <div class="finance-hero-badges" id="statusHealthSummary" aria-live="polite">
+            <span class="hero-stat-pill is-neutral">
+                <span class="hero-stat-dot"></span>
+                <strong>{{ budget_statuses|length }}</strong>
+                <span>Matching Budget{{ budget_statuses|length|pluralize }}</span>
+            </span>
+            {% if budget_statuses %}
+                <span class="hero-stat-pill is-normal" data-health-pill="normal" hidden>
+                    <span class="hero-stat-dot"></span>
+                    <strong data-health-count="normal">0</strong>
+                    <span>Normal</span>
+                </span>
+                <span class="hero-stat-pill is-threshold" data-health-pill="threshold" hidden>
+                    <span class="hero-stat-dot"></span>
+                    <strong data-health-count="threshold">0</strong>
+                    <span>Threshold Reached</span>
+                </span>
+                <span class="hero-stat-pill is-exceeded" data-health-pill="exceeded" hidden>
+                    <span class="hero-stat-dot"></span>
+                    <strong data-health-count="exceeded">0</strong>
+                    <span>Budget Exceeded</span>
+                </span>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="finance-hero-actions">
+        <a href="{% url 'budget_create' %}" class="btn btn-primary btn-hero-cta">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>+ New Budget</span>
+        </a>
+        <div class="finance-hero-subactions">
+            <a href="{% url 'expense_create' %}" class="btn btn-secondary btn-sm">Record Expense</a>
+            <a href="{% url 'financial_summary' %}" class="btn btn-outline-primary btn-sm">Summary</a>
+        </div>
+    </div>
+</section>
+
+<!-- Filter Card -->
+<section class="card mb-2" aria-label="Filter financial status">
+    <div class="card-header-row mb-1">
+        <div>
+            <h2 class="section-heading heading-with-icon mb-0">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+                <span>Filter Financial Status</span>
+            </h2>
+            <p class="text-muted small-text mb-0">Select a specific budget, or filter by date range and category.</p>
+        </div>
+    </div>
+
+    <form method="get" action="{% url 'financial_status' %}" novalidate class="mt-2">
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger" role="alert">
+                <div class="alert-content">
+                    {% for error in form.non_field_errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
+        <div class="filter-grid">
+            <div class="form-group mb-0">
+                <label for="{{ form.budget.id_for_label }}" class="form-label">Specific Budget</label>
+                {{ form.budget }}
+                {% for error in form.budget.errors %}
+                    <div class="field-error">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="form-group mb-0">
+                <label for="{{ form.start_date.id_for_label }}" class="form-label">Period Start Date</label>
+                {{ form.start_date }}
+                {% for error in form.start_date.errors %}
+                    <div class="field-error">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="form-group mb-0">
+                <label for="{{ form.end_date.id_for_label }}" class="form-label">Period End Date</label>
+                {{ form.end_date }}
+                {% for error in form.end_date.errors %}
+                    <div class="field-error">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="form-group mb-0">
+                <label for="{{ form.category.id_for_label }}" class="form-label">Category</label>
+                {{ form.category }}
+                {% if categories %}
+                    <datalist id="finance-categories-list">
+                        {% for cat in categories %}
+                            <option value="{{ cat }}"></option>
+                        {% endfor %}
+                    </datalist>
+                {% endif %}
+                {% for error in form.category.errors %}
+                    <div class="field-error">{{ error }}</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="btn-group mt-2">
+            <button type="submit" class="btn btn-primary btn-sm">Apply Filters</button>
+            {% if has_filters %}
+                <a href="{% url 'financial_status' %}" class="btn btn-secondary btn-sm">Reset Filters</a>
+            {% endif %}
+        </div>
+    </form>
+</section>
+
+<!-- Aggregate KPI Strip -->
+<div class="bento-kpi-grid mb-2" aria-label="Financial aggregates">
+    <div class="bento-kpi-card">
+        <span class="bento-kpi-icon" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path><path d="M18 12a2 2 0 0 0 0 4h4v-4z"></path></svg>
+        </span>
+        <div class="bento-kpi-body">
+            <div class="bento-kpi-label">Total Budgeted</div>
+            <div class="bento-kpi-value mono-num">{{ total_budgeted|floatformat:2 }}</div>
+            <div class="bento-kpi-meta">{{ budget_statuses|length }} matching budget{{ budget_statuses|length|pluralize }}</div>
+        </div>
+    </div>
+
+    <div class="bento-kpi-card">
+        <span class="bento-kpi-icon is-warning" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+        </span>
+        <div class="bento-kpi-body">
+            <div class="bento-kpi-label">Spent (Against Budgets)</div>
+            <div class="bento-kpi-value mono-num">{{ total_spent_across_budgets|floatformat:2 }}</div>
+            <div class="bento-kpi-meta">Matched to displayed budget{{ budget_statuses|length|pluralize }}</div>
+        </div>
+    </div>
+
+    <div class="bento-kpi-card">
+        <span class="bento-kpi-icon {% if total_remaining_across_budgets < 0 %}is-danger{% else %}is-success{% endif %}" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
+        </span>
+        <div class="bento-kpi-body">
+            <div class="bento-kpi-label">Remaining Budget</div>
+            <div class="bento-kpi-value mono-num {% if total_remaining_across_budgets < 0 %}amount-negative{% else %}amount-positive{% endif %}">
+                {{ total_remaining_across_budgets|floatformat:2 }}
+            </div>
+            <div class="bento-kpi-meta">{% if total_remaining_across_budgets < 0 %}Over budget{% else %}Available balance{% endif %}</div>
+        </div>
+    </div>
+
+    <div class="bento-kpi-card">
+        <span class="bento-kpi-icon is-info" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+        </span>
+        <div class="bento-kpi-body">
+            <div class="bento-kpi-label">Filtered Expenses</div>
+            <div class="bento-kpi-value mono-num">{{ filtered_expenses_total|floatformat:2 }}</div>
+            <div class="bento-kpi-meta">{{ filtered_expenses|length }} expense{{ filtered_expenses|length|pluralize }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Active Status Alerts -->
+{% if budget_statuses %}
+    {% for item in budget_statuses %}
+        {% if item.is_exceeded %}
+            <div class="alert alert-danger" role="alert">
+                <div class="alert-content">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                    <span>
+                        <strong>Budget Exceeded:</strong> {{ item.category_label }}
+                        ({{ item.budget.start_date|date:"Y-m-d" }} to {{ item.budget.end_date|date:"Y-m-d" }}) &mdash;
+                        Spent {{ item.spent|floatformat:2 }} of {{ item.budget.amount|floatformat:2 }}
+                        (Remaining: {{ item.remaining|floatformat:2 }}).
+                    </span>
+                </div>
+            </div>
+        {% elif item.is_threshold_reached %}
+            <div class="alert alert-warning" role="alert">
+                <div class="alert-content">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                    <span>
+                        <strong>Threshold Reached ({{ item.budget.threshold|floatformat:0 }}%):</strong> {{ item.category_label }}
+                        ({{ item.budget.start_date|date:"Y-m-d" }} to {{ item.budget.end_date|date:"Y-m-d" }}) &mdash;
+                        Spent {{ item.spent|floatformat:2 }} of {{ item.budget.amount|floatformat:2 }}
+                        (Remaining: {{ item.remaining|floatformat:2 }}).
+                    </span>
+                </div>
+            </div>
+        {% endif %}
+    {% endfor %}
+{% endif %}
+
+<!-- Budget Status Breakdown (Donut Gauge Finance Cards) -->
+<section class="mb-2" aria-labelledby="heading-status-breakdown">
+    <div class="section-bar">
+        <div>
+            <h2 id="heading-status-breakdown" class="section-heading mb-0">Budget Status Breakdown</h2>
+            <p class="text-muted small-text mb-0">Real-time spent, remaining, and threshold evaluation for each matching budget.</p>
+        </div>
+        <a href="{% url 'budgets_list' %}" class="btn btn-secondary btn-sm">Manage Budgets</a>
+    </div>
+
+    {% if budget_statuses %}
+        <div class="budget-cards-grid" id="statusCardsGrid">
+            {% for item in budget_statuses %}
+                {% with budget=item.budget %}
+                <article class="finance-budget-card {% if item.is_exceeded %}is-exceeded{% elif item.is_threshold_reached %}is-threshold{% else %}is-normal{% endif %}"
+                         data-budget-status="{% if item.is_exceeded %}exceeded{% elif item.is_threshold_reached %}threshold{% else %}normal{% endif %}">
+                    <header class="finance-budget-header">
+                        <div class="finance-budget-tags">
+                            <span class="budget-category-pill">
+                                <svg class="icon icon-xs" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                                    <line x1="7" y1="7" x2="7.01" y2="7"></line>
+                                </svg>
+                                <span>{{ item.category_label }}</span>
+                            </span>
+                            <span class="badge {% if item.is_exceeded %}badge-budget-exceeded{% elif item.is_threshold_reached %}badge-budget-threshold{% else %}badge-budget-normal{% endif %}">
+                                {{ item.status }}
+                            </span>
+                        </div>
+
+                        <div class="finance-budget-icon-actions">
+                            <a href="{% url 'budget_edit' budget.pk %}"
+                               class="icon-btn"
+                               title="Edit budget"
+                               aria-label="Edit {{ item.category_label }} budget">
+                                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                                </svg>
+                            </a>
+                        </div>
+                    </header>
+
+                    <div class="finance-budget-body">
+                        <div class="donut-gauge {% if item.is_exceeded %}is-exceeded{% elif item.is_threshold_reached %}is-threshold{% else %}is-normal{% endif %}"
+                             role="progressbar"
+                             aria-valuenow="{{ item.percent_used|floatformat:0 }}"
+                             aria-valuemin="0"
+                             aria-valuemax="100"
+                             aria-label="{{ item.category_label }} budget {{ item.percent_used|floatformat:0 }} percent spent">
+                            <svg class="donut-gauge-svg" viewBox="0 0 100 100" aria-hidden="true">
+                                <circle class="donut-gauge-track" cx="50" cy="50" r="40"></circle>
+                                <circle class="donut-gauge-fill {% if item.is_exceeded %}is-exceeded{% elif item.is_threshold_reached %}is-threshold{% else %}is-normal{% endif %} {% if item.progress_width <= 0 %}is-zero{% endif %}"
+                                        cx="50" cy="50" r="40"
+                                        style="--pct: {{ item.progress_width|floatformat:0 }};"></circle>
+                            </svg>
+                            <div class="donut-gauge-center">
+                                <span class="donut-gauge-pct">{{ item.percent_used|floatformat:0 }}%</span>
+                                <span class="donut-gauge-sub">spent</span>
+                            </div>
+                        </div>
+
+                        <div class="budget-metrics-grid">
+                            <div class="budget-metric-box">
+                                <span class="budget-metric-box-label">Total Budget</span>
+                                <span class="budget-metric-box-val">{{ budget.amount|floatformat:2 }}</span>
+                            </div>
+                            <div class="budget-metric-box">
+                                <span class="budget-metric-box-label">Spent</span>
+                                <span class="budget-metric-box-val">{{ item.spent|floatformat:2 }}</span>
+                            </div>
+                            <div class="budget-metric-box budget-metric-box-wide {% if item.remaining < 0 %}is-negative-box{% endif %}">
+                                <span class="budget-metric-box-label">Remaining</span>
+                                <span class="budget-metric-box-val {% if item.remaining < 0 %}is-negative{% else %}is-positive{% endif %}">
+                                    {{ item.remaining|floatformat:2 }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <footer class="finance-budget-footer">
+                        <span class="budget-meta-chip">
+                            <svg class="icon icon-xs" viewBox="0 0 24 24" aria-hidden="true">
+                                <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                                <line x1="16" y1="2" x2="16" y2="6"></line>
+                                <line x1="8" y1="2" x2="8" y2="6"></line>
+                                <line x1="3" y1="10" x2="21" y2="10"></line>
+                            </svg>
+                            <span>{{ budget.start_date|date:"M j, Y" }} &ndash; {{ budget.end_date|date:"M j, Y" }}</span>
+                        </span>
+                        <span class="budget-meta-chip">
+                            <svg class="icon icon-xs" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                            </svg>
+                            <span>Threshold {{ budget.threshold|floatformat:0 }}% ({{ item.threshold_amount|floatformat:2 }})</span>
+                        </span>
+                    </footer>
+                </article>
+                {% endwith %}
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="card">
+            <div class="empty-state">
+                <span class="empty-state-icon" aria-hidden="true">
+                    <svg class="icon icon-xl" viewBox="0 0 24 24"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path><path d="M18 12a2 2 0 0 0 0 4h4v-4z"></path></svg>
+                </span>
+                <p class="empty-state-title">No matching budgets found</p>
+                <p class="text-muted">Adjust your filters or create a new budget to monitor spending for this period.</p>
+                <a href="{% url 'budget_create' %}" class="btn btn-primary mt-1">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    <span>Create Budget</span>
+                </a>
+            </div>
+        </div>
+    {% endif %}
+</section>
+
+<!-- Matching Expenses Ledger -->
+<section class="card" aria-labelledby="heading-matching-expenses">
+    <div class="card-header-row mb-2">
+        <div>
+            <h2 id="heading-matching-expenses" class="section-heading mb-0">Matching Expenses</h2>
+            <p class="text-muted small-text mb-0">
+                {% if selected_budget %}
+                    Expenses counted toward {{ selected_budget }}.
+                {% else %}
+                    Expenses matching your selected period and category filters.
+                {% endif %}
+            </p>
+        </div>
+        <a href="{% url 'expense_create' %}" class="btn btn-outline-primary btn-sm">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <span>Record Expense</span>
+        </a>
+    </div>
+
+    {% if filtered_expenses %}
+        <div class="table-responsive">
+            <table class="data-table ledger-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Category</th>
+                        <th>Description</th>
+                        <th class="text-right">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for expense in filtered_expenses %}
+                        <tr>
+                            <td class="ledger-date">{{ expense.date|date:"M j, Y" }}</td>
+                            <td>
+                                <span class="ledger-category-tag">
+                                    <span class="ledger-category-dot" aria-hidden="true"></span>
+                                    <span>{{ expense.category }}</span>
+                                </span>
+                            </td>
+                            <td class="ledger-desc">
+                                {% if expense.description %}
+                                    {{ expense.description }}
+                                {% else %}
+                                    <span class="text-muted">&mdash;</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-right ledger-amount">{{ expense.amount|floatformat:2 }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state empty-state-compact">
+            <span class="empty-state-icon" aria-hidden="true">
+                <svg class="icon icon-xl" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+            </span>
+            <p class="empty-state-title">No matching expenses</p>
+            <p class="text-muted mb-0">No expenses match the current filter criteria.</p>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        var grid = document.getElementById('statusCardsGrid');
+        var summary = document.getElementById('statusHealthSummary');
+        if (!grid || !summary) return;
+
+        var counts = { normal: 0, threshold: 0, exceeded: 0 };
+        grid.querySelectorAll('[data-budget-status]').forEach(function (card) {
+            var st = card.getAttribute('data-budget-status');
+            if (counts.hasOwnProperty(st)) counts[st] += 1;
+        });
+
+        ['normal', 'threshold', 'exceeded'].forEach(function (key) {
+            var pill = summary.querySelector('[data-health-pill="' + key + '"]');
+            var num = summary.querySelector('[data-health-count="' + key + '"]');
+            if (pill && num && counts[key] > 0) {
+                num.textContent = counts[key];
+                pill.hidden = false;
+            }
+        });
+    })();
+</script>
+{% endblock %}

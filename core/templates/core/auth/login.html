@@ -1,0 +1,66 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Login — Personal Assistant{% endblock %}
+
+{% block content %}
+<section class="auth-card">
+    <div class="auth-brand-header">
+        <span class="auth-brand-logo" aria-hidden="true">
+            <svg class="icon icon-lg" viewBox="0 0 24 24">
+                <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                <path d="M2 17l10 5 10-5"></path>
+                <path d="M2 12l10 5 10-5"></path>
+            </svg>
+        </span>
+        <span class="auth-brand-name">Personal Assistant</span>
+        <h1 class="auth-title">Welcome back</h1>
+        <p class="auth-subtitle">Sign in with your email and password to continue.</p>
+    </div>
+
+    <form method="post" novalidate class="auth-form">
+        {% csrf_token %}
+        {% if next %}
+            <input type="hidden" name="next" value="{{ next }}">
+        {% endif %}
+
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger" role="alert">
+                <div class="alert-content">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="8" x2="12" y2="12"></line>
+                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                    </svg>
+                    <div>
+                        {% for error in form.non_field_errors %}
+                            <div>{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+
+        <div class="form-group">
+            <label for="{{ form.email.id_for_label }}" class="form-label">Email Address</label>
+            {{ form.email }}
+            {% for error in form.email.errors %}
+                <div class="field-error">{{ error }}</div>
+            {% endfor %}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.password.id_for_label }}" class="form-label">Password</label>
+            {{ form.password }}
+            {% for error in form.password.errors %}
+                <div class="field-error">{{ error }}</div>
+            {% endfor %}
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block auth-submit-btn">Log In</button>
+    </form>
+
+    <div class="auth-footer">
+        Don&apos;t have an account? <a href="{% url 'register' %}">Create one</a>
+    </div>
+</section>
+{% endblock %}

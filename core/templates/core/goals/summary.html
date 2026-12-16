@@ -1,0 +1,220 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Goal Progress Summary — Personal Assistant{% endblock %}
+{% block page_title %}Goal Progress Summary{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <p class="page-subtitle">Filter personal goals by minimum completion percentage or status and update progress inline.</p>
+    <div class="btn-group">
+        <a href="{% url 'summaries' %}" class="btn btn-secondary">All Summaries</a>
+        <a href="{% url 'goals_list' %}" class="btn btn-outline-primary">Manage Goals</a>
+        <a href="{% url 'goal_create' %}" class="btn btn-primary">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <span>New Goal</span>
+        </a>
+    </div>
+</div>
+
+<!-- Compact Horizontal Filter Bar Card (FR39) -->
+<section class="filter-bar-card" aria-label="Filter goals">
+    <form method="get" action="{% url 'goal_summary' %}" novalidate>
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger mb-2" role="alert">
+                <div class="alert-content">
+                    {% for error in form.non_field_errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
+        <div class="filter-bar-row">
+            <div class="filter-bar-field">
+                <label for="{{ form.min_progress.id_for_label }}" class="form-label">Minimum Progress (%)</label>
+                {{ form.min_progress }}
+                {% for error in form.min_progress.errors %}
+                    <div class="field-error">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="filter-bar-field">
+                <label for="{{ form.status.id_for_label }}" class="form-label">Status</label>
+                {{ form.status }}
+                {% for error in form.status.errors %}
+                    <div class="field-error">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="filter-bar-actions">
+                <button type="submit" class="btn btn-primary btn-sm">
+                    <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+                    <span>Apply</span>
+                </button>
+                {% if has_filters %}
+                    <a href="{% url 'goal_summary' %}" class="btn btn-secondary btn-sm">Reset</a>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="quick-filter-strip" aria-label="Quick minimum progress filters">
+            <span class="quick-filter-label">Quick filters:</span>
+            <a href="{% url 'goal_summary' %}?min_progress=25" class="quick-filter-pill {% if min_progress == 25 %}is-active{% endif %}">&ge; 25%</a>
+            <a href="{% url 'goal_summary' %}?min_progress=50" class="quick-filter-pill {% if min_progress == 50 %}is-active{% endif %}">&ge; 50%</a>
+            <a href="{% url 'goal_summary' %}?min_progress=75" class="quick-filter-pill {% if min_progress == 75 %}is-active{% endif %}">&ge; 75%</a>
+            <a href="{% url 'goal_summary' %}?min_progress=100" class="quick-filter-pill {% if min_progress == 100 %}is-active{% endif %}">100% Completed</a>
+        </div>
+    </form>
+</section>
+
+<!-- Summary KPI Cards -->
+<div class="bento-kpi-grid mb-2" aria-label="Goal summary metrics">
+    <div class="bento-kpi-card">
+        <span class="bento-kpi-icon" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>
+        </span>
+        <div class="bento-kpi-body">
+            <div class="bento-kpi-label">Matching Goals</div>
+            <div class="bento-kpi-value">{{ total_count }}</div>
+            <div class="bento-kpi-meta">of {{ overall_count }} total goal{{ overall_count|pluralize }}</div>
+        </div>
+    </div>
+
+    <div class="bento-kpi-card">
+        <span class="bento-kpi-icon is-info" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+        </span>
+        <div class="bento-kpi-body">
+            <div class="bento-kpi-label">Active Goals</div>
+            <div class="bento-kpi-value">{{ active_count }}</div>
+            <div class="bento-kpi-meta">In progress (&lt; 100%)</div>
+        </div>
+    </div>
+
+    <div class="bento-kpi-card">
+        <span class="bento-kpi-icon is-success" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+        </span>
+        <div class="bento-kpi-body">
+            <div class="bento-kpi-label">Completed Goals</div>
+            <div class="bento-kpi-value amount-positive">{{ completed_count }}</div>
+            <div class="bento-kpi-meta">Reached 100%</div>
+        </div>
+    </div>
+
+    <div class="bento-kpi-card">
+        <span class="bento-kpi-icon is-warning" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+        </span>
+        <div class="bento-kpi-body">
+            <div class="bento-kpi-label">Average Progress</div>
+            <div class="bento-kpi-value mono-num">{{ average_progress|floatformat:1 }}%</div>
+            <div class="bento-kpi-meta">Across displayed goals</div>
+        </div>
+    </div>
+</div>
+
+<!-- Filtered Goals SVG Circular Progress Ring Cards -->
+<section aria-labelledby="heading-goals-breakdown">
+    <div class="section-bar">
+        <div>
+            <h2 id="heading-goals-breakdown" class="section-heading mb-0">Goals Breakdown</h2>
+            <p class="text-muted small-text mb-0">
+                {% if min_progress is not None %}
+                    Showing goals with progress &ge; {{ min_progress|floatformat:0 }}%{% if status_filter %} and status "{{ status_filter }}"{% endif %}.
+                {% elif status_filter %}
+                    Showing goals with status "{{ status_filter }}".
+                {% else %}
+                    Showing all personal goals ordered by highest progress.
+                {% endif %}
+            </p>
+        </div>
+    </div>
+
+    {% if goals %}
+        <div class="goal-cards-grid">
+            {% for goal in goals %}
+                <article class="goal-card {% if goal.status == 'Completed' %}is-completed{% endif %}">
+                    <header class="goal-card-header">
+                        <span class="badge {% if goal.status == 'Completed' %}badge-status-completed{% else %}badge-status-active{% endif %}">
+                            {{ goal.status }}
+                        </span>
+                        <span class="goal-created-date">
+                            {{ goal.created_at|date:"M j, Y" }}
+                        </span>
+                    </header>
+
+                    <div class="goal-card-center">
+                        <div class="goal-ring-lg {% if goal.status == 'Completed' %}is-completed{% endif %}"
+                             role="progressbar"
+                             aria-valuenow="{{ goal.progress|floatformat:0 }}"
+                             aria-valuemin="0"
+                             aria-valuemax="100"
+                             aria-label="{{ goal.title }} progress {{ goal.progress|floatformat:0 }} percent">
+                            <svg class="goal-ring-lg-svg" viewBox="0 0 88 88" aria-hidden="true">
+                                <circle class="goal-ring-lg-track" cx="44" cy="44" r="36"></circle>
+                                <circle class="goal-ring-lg-fill {% if goal.status == 'Completed' %}is-completed{% endif %} {% if goal.progress <= 0 %}is-zero{% endif %}"
+                                        cx="44" cy="44" r="36"
+                                        style="--pct: {{ goal.progress|floatformat:0 }};"></circle>
+                            </svg>
+                            <div class="goal-ring-lg-center">
+                                <span class="goal-ring-lg-pct">{{ goal.progress|floatformat:0 }}%</span>
+                                <span class="goal-ring-lg-label">{% if goal.status == 'Completed' %}done{% else %}complete{% endif %}</span>
+                            </div>
+                        </div>
+
+                        <h3 class="goal-card-title">{{ goal.title }}</h3>
+                    </div>
+
+                    <footer class="goal-card-footer goal-summary-footer">
+                        <form method="post" action="{% url 'goal_update_progress' goal.pk %}" class="goal-quick-form">
+                            {% csrf_token %}
+                            <div class="goal-quick-controls">
+                                <div class="goal-input-wrap">
+                                    <input type="number"
+                                           name="progress"
+                                           min="0"
+                                           max="100"
+                                           step="1"
+                                           value="{{ goal.progress|floatformat:0 }}"
+                                           class="goal-quick-input"
+                                           aria-label="Progress percentage for {{ goal.title }}"
+                                           required>
+                                    <span class="goal-input-unit" aria-hidden="true">%</span>
+                                </div>
+                                <button type="submit" class="btn btn-outline-primary btn-sm">Update</button>
+                                <a href="{% url 'goal_edit' goal.pk %}" class="icon-btn" title="Edit goal" aria-label="Edit {{ goal.title }}">
+                                    <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                                    </svg>
+                                </a>
+                            </div>
+                        </form>
+                    </footer>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="card">
+            <div class="empty-state">
+                <span class="empty-state-icon" aria-hidden="true">
+                    <svg class="icon icon-xl" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>
+                </span>
+                {% if has_filters %}
+                    <p class="empty-state-title">No goals match your filter</p>
+                    <p class="text-muted">Try lowering the minimum progress threshold or clearing your filters.</p>
+                    <a href="{% url 'goal_summary' %}" class="btn btn-secondary mt-1">Reset Filters</a>
+                {% else %}
+                    <p class="empty-state-title">No goals recorded yet</p>
+                    <p class="text-muted">Create your first goal to track your progress summary here.</p>
+                    <a href="{% url 'goal_create' %}" class="btn btn-primary mt-1">
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                        <span>New Goal</span>
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

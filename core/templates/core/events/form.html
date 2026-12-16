@@ -1,0 +1,209 @@
+{% extends 'core/base.html' %}
+
+{% block title %}{% if is_edit %}Edit Event{% else %}New Event{% endif %} — Personal Assistant{% endblock %}
+{% block page_title %}{% if is_edit %}Edit Event{% else %}New Event{% endif %}{% endblock %}
+
+{% block content %}
+<section class="modal-form-card">
+    <header class="modal-form-header">
+        <div class="modal-form-heading">
+            <span class="modal-form-icon is-info" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+            </span>
+            <div>
+                <p class="modal-form-subtitle">
+                    {% if is_edit %}
+                        Update event details and add or remove reminder notifications.
+                    {% else %}
+                        Schedule a new event and optionally attach one or more reminder notifications.
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+        <a href="{% url 'events_list' %}" class="btn btn-ghost btn-sm">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+            <span>Back</span>
+        </a>
+    </header>
+
+    <form method="post" novalidate class="modal-form-body">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger" role="alert">
+                <div class="alert-content">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                    <div>
+                        {% for error in form.non_field_errors %}
+                            <div>{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+
+        <div class="form-group">
+            <label for="{{ form.title.id_for_label }}" class="form-label">Event Title</label>
+            {{ form.title }}
+            {% for error in form.title.errors %}
+                <div class="field-error">{{ error }}</div>
+            {% endfor %}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.event_datetime.id_for_label }}" class="form-label">Event Date &amp; Time</label>
+            {{ form.event_datetime }}
+            {% for error in form.event_datetime.errors %}
+                <div class="field-error">{{ error }}</div>
+            {% endfor %}
+        </div>
+
+        <hr class="divider">
+
+        <div class="reminder-section">
+            <h2 class="section-heading heading-with-icon">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                <span>{% if is_edit %}Add New Reminders{% else %}Reminder Notifications{% endif %}</span>
+            </h2>
+            <p class="form-hint mb-2">
+                Select preset offsets and/or add custom reminder date &amp; time values. In-app notifications appear automatically when their reminder time is reached.
+            </p>
+
+            <div class="checkbox-group mb-2">
+                <label class="checkbox-option" for="{{ form.reminder_15_min.id_for_label }}">
+                    {{ form.reminder_15_min }}
+                    <span>15 minutes before event</span>
+                </label>
+                <label class="checkbox-option" for="{{ form.reminder_1_hour.id_for_label }}">
+                    {{ form.reminder_1_hour }}
+                    <span>1 hour before event</span>
+                </label>
+                <label class="checkbox-option" for="{{ form.reminder_1_day.id_for_label }}">
+                    {{ form.reminder_1_day }}
+                    <span>1 day before event</span>
+                </label>
+            </div>
+
+            <div class="form-group mb-0">
+                <label class="form-label">Custom Reminder Date &amp; Time(s)</label>
+                <div id="customRemindersContainer" class="custom-reminders-container">
+                    {% if custom_reminder_values %}
+                        {% for val in custom_reminder_values %}
+                            <div class="custom-reminder-row">
+                                <input type="datetime-local" name="custom_reminders" value="{{ val }}" class="form-control">
+                                <button type="button" class="btn btn-secondary btn-sm remove-reminder-row-btn">Remove</button>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="custom-reminder-row">
+                            <input type="datetime-local" name="custom_reminders" class="form-control">
+                            <button type="button" class="btn btn-secondary btn-sm remove-reminder-row-btn">Clear</button>
+                        </div>
+                    {% endif %}
+                </div>
+                <button type="button" id="addCustomReminderBtn" class="btn btn-outline-primary btn-sm mt-1">
+                    <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    <span>Add Another Custom Reminder</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="modal-form-footer">
+            <a href="{% url 'events_list' %}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">
+                {% if is_edit %}Update Event{% else %}Save Event{% endif %}
+            </button>
+        </div>
+    </form>
+
+    {% if is_edit %}
+        <div class="modal-form-extra">
+            <h2 class="section-heading">Existing Reminders</h2>
+            {% if existing_reminders %}
+                <ul class="existing-reminders-list">
+                    {% for reminder in existing_reminders %}
+                        <li class="existing-reminder-item">
+                            <div>
+                                <div class="cell-title">{{ reminder.notification_time|date:"Y-m-d H:i" }}</div>
+                                <div class="text-muted small-text">{{ reminder.message }}</div>
+                            </div>
+                            <div class="existing-reminder-actions">
+                                {% if reminder.is_read %}
+                                    <span class="badge badge-reminder-read">Dismissed</span>
+                                {% elif reminder.notification_time <= now %}
+                                    <span class="badge badge-reminder-due">Due</span>
+                                {% else %}
+                                    <span class="badge badge-reminder-scheduled">Scheduled</span>
+                                {% endif %}
+                                <form method="post"
+                                      action="{% url 'event_reminder_delete' event.pk reminder.pk %}"
+                                      class="inline-form"
+                                      data-confirm="Remove this reminder notification?">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+                                </form>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted small-text mb-0">No reminders attached to this event yet.</p>
+            {% endif %}
+        </div>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        var container = document.getElementById('customRemindersContainer');
+        var addBtn = document.getElementById('addCustomReminderBtn');
+        if (!container || !addBtn) {
+            return;
+        }
+
+        addBtn.addEventListener('click', function () {
+            var row = document.createElement('div');
+            row.className = 'custom-reminder-row';
+
+            var input = document.createElement('input');
+            input.type = 'datetime-local';
+            input.name = 'custom_reminders';
+            input.className = 'form-control';
+
+            var removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.className = 'btn btn-secondary btn-sm remove-reminder-row-btn';
+            removeBtn.textContent = 'Remove';
+
+            row.appendChild(input);
+            row.appendChild(removeBtn);
+            container.appendChild(row);
+            input.focus();
+        });
+
+        container.addEventListener('click', function (event) {
+            if (!event.target.classList.contains('remove-reminder-row-btn')) {
+                return;
+            }
+            var rows = container.querySelectorAll('.custom-reminder-row');
+            var row = event.target.closest('.custom-reminder-row');
+            if (!row) {
+                return;
+            }
+            if (rows.length > 1) {
+                row.remove();
+            } else {
+                var input = row.querySelector('input[type="datetime-local"]');
+                if (input) {
+                    input.value = '';
+                }
+            }
+        });
+    })();
+</script>
+{% endblock %}

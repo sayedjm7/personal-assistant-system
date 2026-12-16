@@ -1,0 +1,115 @@
+{% extends 'core/base.html' %}
+
+{% block title %}{% if is_edit %}Edit Task{% else %}New Task{% endif %} — Personal Assistant{% endblock %}
+{% block page_title %}{% if is_edit %}Edit Task{% else %}New Task{% endif %}{% endblock %}
+
+{% block content %}
+<section class="modal-form-card">
+    <header class="modal-form-header">
+        <div class="modal-form-heading">
+            <span class="modal-form-icon" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <polyline points="9 11 12 14 22 4"></polyline>
+                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                </svg>
+            </span>
+            <div>
+                <p class="modal-form-subtitle">
+                    {% if is_edit %}Update task details, due time, priority, or status.{% else %}Create a new task with a due date and priority.{% endif %}
+                </p>
+            </div>
+        </div>
+        <a href="{% url 'tasks_list' %}" class="btn btn-ghost btn-sm">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+            <span>Back</span>
+        </a>
+    </header>
+
+    <form method="post" novalidate class="modal-form-body">
+        {% csrf_token %}
+
+        {% if show_conflict_warning and conflicts %}
+            <div class="conflict-warning" role="alert">
+                <div class="conflict-warning-title">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                    <span>Scheduling Conflict Detected</span>
+                </div>
+                <p class="conflict-warning-text">
+                    This task's due time falls during the following existing appointment{% if conflicts|length > 1 %}s{% endif %}:
+                </p>
+                <ul class="conflict-list">
+                    {% for conflict in conflicts %}
+                        <li>
+                            <strong>{{ conflict.title }}</strong>
+                            &mdash; {{ conflict.start_datetime|date:"Y-m-d" }},
+                            {{ conflict.start_datetime|time:"H:i" }} &ndash; {{ conflict.end_datetime|time:"H:i" }}
+                        </li>
+                    {% endfor %}
+                </ul>
+                <div class="btn-group mt-2">
+                    <button type="submit" name="confirm_conflict" value="1" class="btn btn-warning">
+                        Save Anyway
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="document.getElementById('id_due_datetime').focus();">
+                        Return to Edit Time
+                    </button>
+                </div>
+            </div>
+        {% endif %}
+
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger" role="alert">
+                <div class="alert-content">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                    <div>
+                        {% for error in form.non_field_errors %}
+                            <div>{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+
+        <div class="form-group">
+            <label for="{{ form.title.id_for_label }}" class="form-label">Title</label>
+            {{ form.title }}
+            {% for error in form.title.errors %}
+                <div class="field-error">{{ error }}</div>
+            {% endfor %}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.due_datetime.id_for_label }}" class="form-label">Due Date &amp; Time</label>
+            {{ form.due_datetime }}
+            {% for error in form.due_datetime.errors %}
+                <div class="field-error">{{ error }}</div>
+            {% endfor %}
+        </div>
+
+        <div class="form-row">
+            <div class="form-group mb-0">
+                <label for="{{ form.priority.id_for_label }}" class="form-label">Priority</label>
+                {{ form.priority }}
+                {% for error in form.priority.errors %}
+                    <div class="field-error">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="form-group mb-0">
+                <label for="{{ form.status.id_for_label }}" class="form-label">Status</label>
+                {{ form.status }}
+                {% for error in form.status.errors %}
+                    <div class="field-error">{{ error }}</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="modal-form-footer">
+            <a href="{% url 'tasks_list' %}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">
+                {% if is_edit %}Update Task{% else %}Save Task{% endif %}
+            </button>
+        </div>
+    </form>
+</section>
+{% endblock %}

@@ -1,0 +1,136 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Summaries — Personal Assistant{% endblock %}
+{% block page_title %}Summaries{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <p class="page-subtitle">Explore live visual insights across your personal goals and recorded financial activity.</p>
+    <a href="{% url 'dashboard' %}" class="btn btn-secondary btn-sm">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+        <span>Back to Dashboard</span>
+    </a>
+</div>
+
+<div class="summary-hub-grid">
+    <!-- Goal Progress Summary Feature Card -->
+    <article class="summary-hub-card">
+        <div>
+            <div class="summary-hub-top">
+                <span class="summary-hub-icon" aria-hidden="true">
+                    <svg class="icon icon-xl" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <circle cx="12" cy="12" r="6"></circle>
+                        <circle cx="12" cy="12" r="2"></circle>
+                    </svg>
+                </span>
+                <span class="badge badge-status-active">{{ goal_summary.overall_count }} Goal{{ goal_summary.overall_count|pluralize }}</span>
+            </div>
+
+            <h2 class="summary-hub-title">Goal Progress Summary</h2>
+            <p class="summary-hub-desc">
+                Inspect all personal goals, compare active vs. completed milestones, and filter by minimum completion percentage.
+            </p>
+
+            <div class="summary-hub-metrics">
+                <div class="summary-hub-metric">
+                    <span class="summary-hub-metric-label">Active</span>
+                    <span class="summary-hub-metric-val">{{ goal_summary.active_count }}</span>
+                </div>
+                <div class="summary-hub-metric">
+                    <span class="summary-hub-metric-label">Completed</span>
+                    <span class="summary-hub-metric-val amount-positive">{{ goal_summary.completed_count }}</span>
+                </div>
+                <div class="summary-hub-metric">
+                    <span class="summary-hub-metric-label">Avg. Progress</span>
+                    <span class="summary-hub-metric-val">{{ goal_summary.average_progress|floatformat:1 }}%</span>
+                </div>
+            </div>
+
+            <div class="summary-hub-preview-bar" aria-label="Average goal progress preview">
+                <div class="summary-hub-preview-head">
+                    <span>Overall Completion</span>
+                    <strong class="mono-num">{{ goal_summary.average_progress|floatformat:1 }}%</strong>
+                </div>
+                <div class="category-bar-track" aria-hidden="true">
+                    <div class="category-bar-fill" style="width: {{ goal_summary.average_progress|floatformat:0 }}%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="summary-hub-actions">
+            <a href="{% url 'goal_summary' %}" class="btn btn-primary btn-sm">
+                <span>Open Goal Summary</span>
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </a>
+            <a href="{% url 'goal_summary' %}?min_progress=50" class="btn btn-outline-primary btn-sm">Goals &ge; 50%</a>
+        </div>
+    </article>
+
+    <!-- Financial Activity Summary Feature Card -->
+    <article class="summary-hub-card is-finance">
+        <div>
+            <div class="summary-hub-top">
+                <span class="summary-hub-icon" aria-hidden="true">
+                    <svg class="icon icon-xl" viewBox="0 0 24 24">
+                        <line x1="18" y1="20" x2="18" y2="10"></line>
+                        <line x1="12" y1="20" x2="12" y2="4"></line>
+                        <line x1="6" y1="20" x2="6" y2="14"></line>
+                    </svg>
+                </span>
+                <span class="badge badge-category">{{ finance_summary.expense_count }} Expense{{ finance_summary.expense_count|pluralize }}</span>
+            </div>
+
+            <h2 class="summary-hub-title">Financial Activity Summary</h2>
+            <p class="summary-hub-desc">
+                Filter recorded expenses by date range and category, visualize category spending shares, and review accurate totals.
+            </p>
+
+            <div class="summary-hub-metrics">
+                <div class="summary-hub-metric">
+                    <span class="summary-hub-metric-label">Total Spent</span>
+                    <span class="summary-hub-metric-val mono-num">{{ finance_summary.total_amount|floatformat:2 }}</span>
+                </div>
+                <div class="summary-hub-metric">
+                    <span class="summary-hub-metric-label">Avg. Expense</span>
+                    <span class="summary-hub-metric-val mono-num">{{ finance_summary.average_expense|floatformat:2 }}</span>
+                </div>
+                <div class="summary-hub-metric">
+                    <span class="summary-hub-metric-label">Categories</span>
+                    <span class="summary-hub-metric-val">{{ finance_summary.category_breakdown|length }}</span>
+                </div>
+            </div>
+
+            <div class="summary-hub-preview-bar" aria-label="Top spending category preview">
+                {% if finance_summary.category_breakdown %}
+                    {% with top_cat=finance_summary.category_breakdown.0 %}
+                        <div class="summary-hub-preview-head">
+                            <span>Top Category: <strong>{{ top_cat.category }}</strong></span>
+                            <strong class="mono-num">{{ top_cat.percentage|floatformat:1 }}%</strong>
+                        </div>
+                        <div class="category-bar-track" aria-hidden="true">
+                            <div class="category-bar-fill" data-cat-tone="1" style="width: {{ top_cat.percentage|floatformat:0 }}%;"></div>
+                        </div>
+                    {% endwith %}
+                {% else %}
+                    <div class="summary-hub-preview-head">
+                        <span>Top Category</span>
+                        <span>No expenses yet</span>
+                    </div>
+                    <div class="category-bar-track" aria-hidden="true">
+                        <div class="category-bar-fill" data-cat-tone="1" style="width: 0%;"></div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="summary-hub-actions">
+            <a href="{% url 'financial_summary' %}" class="btn btn-primary btn-sm">
+                <span>Open Financial Summary</span>
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </a>
+            <a href="{% url 'financial_status' %}" class="btn btn-outline-primary btn-sm">Review Budget Status</a>
+        </div>
+    </article>
+</div>
+{% endblock %}

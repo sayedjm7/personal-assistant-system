@@ -1,0 +1,434 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Personal Assistant{% endblock %}</title>
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('pa-theme');
+                var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                var theme = (saved === 'dark' || saved === 'light') ? saved : (prefersDark ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="stylesheet" href="{% static 'core/css/style.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="{% if user.is_authenticated %}has-sidebar{% else %}is-auth-page{% endif %}">
+{% with current_url=request.resolver_match.url_name %}
+    <div class="{% if user.is_authenticated %}app-shell{% else %}auth-shell{% endif %}">
+        {% if user.is_authenticated %}
+            <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+            <!-- Fixed Left Sidebar (240px desktop, slide-out drawer on mobile) -->
+            <aside class="sidebar" id="appSidebar" aria-label="Main navigation">
+                <div class="sidebar-header">
+                    <a class="sidebar-brand" href="{% url 'dashboard' %}">
+                        <span class="brand-mark" aria-hidden="true">
+                            <svg class="icon" viewBox="0 0 24 24">
+                                <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                                <path d="M2 17l10 5 10-5"></path>
+                                <path d="M2 12l10 5 10-5"></path>
+                            </svg>
+                        </span>
+                        <span class="brand-text">Personal Assistant</span>
+                    </a>
+                    <button type="button" class="sidebar-close-btn" id="sidebarClose" aria-label="Close navigation">
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+
+                <nav class="sidebar-nav" aria-label="Sidebar sections">
+                    <!-- Group: Overview -->
+                    <div class="sidebar-group">
+                        <div class="sidebar-group-label">Overview</div>
+                        <ul class="sidebar-menu">
+                            <li>
+                                <a class="sidebar-link {% if current_url == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">
+                                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                        <rect x="3" y="3" width="7" height="9" rx="1.5"></rect>
+                                        <rect x="14" y="3" width="7" height="5" rx="1.5"></rect>
+                                        <rect x="14" y="12" width="7" height="9" rx="1.5"></rect>
+                                        <rect x="3" y="16" width="7" height="5" rx="1.5"></rect>
+                                    </svg>
+                                    <span>Dashboard</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Group: Schedule -->
+                    <div class="sidebar-group">
+                        <div class="sidebar-group-label">Schedule</div>
+                        <ul class="sidebar-menu">
+                            <li>
+                                <a class="sidebar-link {% if current_url == 'appointments_list' or current_url == 'appointment_create' or current_url == 'appointment_edit' %}active{% endif %}" href="{% url 'appointments_list' %}">
+                                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                        <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                                    </svg>
+                                    <span>Appointments</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a class="sidebar-link {% if current_url == 'tasks_list' or current_url == 'task_create' or current_url == 'task_edit' %}active{% endif %}" href="{% url 'tasks_list' %}">
+                                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                        <polyline points="9 11 12 14 22 4"></polyline>
+                                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                                    </svg>
+                                    <span>Tasks</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a class="sidebar-link {% if current_url == 'events_list' or current_url == 'event_create' or current_url == 'event_edit' %}active{% endif %}" href="{% url 'events_list' %}">
+                                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <polyline points="12 6 12 12 16 14"></polyline>
+                                    </svg>
+                                    <span>Events</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Group: Growth & Finance -->
+                    <div class="sidebar-group">
+                        <div class="sidebar-group-label">Growth &amp; Finance</div>
+                        <ul class="sidebar-menu">
+                            <li>
+                                <a class="sidebar-link {% if current_url == 'goals_list' or current_url == 'goal_create' or current_url == 'goal_edit' %}active{% endif %}" href="{% url 'goals_list' %}">
+                                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <circle cx="12" cy="12" r="6"></circle>
+                                        <circle cx="12" cy="12" r="2"></circle>
+                                    </svg>
+                                    <span>Goals</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a class="sidebar-link {% if current_url == 'budgets_list' or current_url == 'budget_create' or current_url == 'budget_edit' or current_url == 'financial_status' %}active{% endif %}" href="{% url 'budgets_list' %}">
+                                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path>
+                                        <path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path>
+                                        <path d="M18 12a2 2 0 0 0 0 4h4v-4z"></path>
+                                    </svg>
+                                    <span>Budgets</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a class="sidebar-link {% if current_url == 'expenses_list' or current_url == 'expense_create' or current_url == 'expense_edit' %}active{% endif %}" href="{% url 'expenses_list' %}">
+                                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                        <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                                        <line x1="2" y1="10" x2="22" y2="10"></line>
+                                    </svg>
+                                    <span>Expenses</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a class="sidebar-link {% if current_url == 'summaries' or current_url == 'goal_summary' or current_url == 'financial_summary' %}active{% endif %}" href="{% url 'summaries' %}">
+                                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                        <line x1="18" y1="20" x2="18" y2="10"></line>
+                                        <line x1="12" y1="20" x2="12" y2="4"></line>
+                                        <line x1="6" y1="20" x2="6" y2="14"></line>
+                                    </svg>
+                                    <span>Summaries</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </nav>
+
+                <!-- Sidebar Bottom: Profile + Logout -->
+                <div class="sidebar-footer">
+                    <a class="sidebar-link sidebar-profile-link {% if current_url == 'profile' or current_url == 'change_password' %}active{% endif %}" href="{% url 'profile' %}">
+                        <span class="sidebar-avatar" aria-hidden="true">
+                            <svg class="icon icon-sm" viewBox="0 0 24 24">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </span>
+                        <span class="sidebar-profile-meta">
+                            <span class="sidebar-profile-label">Profile</span>
+                            <span class="sidebar-profile-email">{{ request.user.email }}</span>
+                        </span>
+                    </a>
+                    <form method="post" action="{% url 'logout' %}" class="sidebar-logout-form">
+                        {% csrf_token %}
+                        <button type="submit" class="sidebar-logout-btn">
+                            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                                <polyline points="16 17 21 12 16 7"></polyline>
+                                <line x1="21" y1="12" x2="9" y2="12"></line>
+                            </svg>
+                            <span>Logout</span>
+                        </button>
+                    </form>
+                </div>
+            </aside>
+        {% endif %}
+
+        <!-- Main Workspace Column -->
+        <div class="{% if user.is_authenticated %}app-main{% else %}auth-main{% endif %}">
+            {% if user.is_authenticated %}
+                <!-- Minimal Single-Line Top Header Bar -->
+                <header class="topbar">
+                    <div class="topbar-inner">
+                        <div class="topbar-left">
+                            <button type="button" class="sidebar-toggle-btn" id="sidebarToggle" aria-label="Open navigation" aria-controls="appSidebar" aria-expanded="false">
+                                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                                </svg>
+                            </button>
+                            <div class="topbar-title">
+                                {% block page_title %}
+                                    {% if current_url == 'dashboard' %}Dashboard
+                                    {% elif current_url == 'appointments_list' or current_url == 'appointment_create' or current_url == 'appointment_edit' %}Appointments
+                                    {% elif current_url == 'tasks_list' or current_url == 'task_create' or current_url == 'task_edit' %}Tasks
+                                    {% elif current_url == 'events_list' or current_url == 'event_create' or current_url == 'event_edit' %}Events
+                                    {% elif current_url == 'goals_list' or current_url == 'goal_create' or current_url == 'goal_edit' %}Goals
+                                    {% elif current_url == 'budgets_list' or current_url == 'budget_create' or current_url == 'budget_edit' %}Budgets
+                                    {% elif current_url == 'expenses_list' or current_url == 'expense_create' or current_url == 'expense_edit' %}Expenses
+                                    {% elif current_url == 'financial_status' %}Financial Status
+                                    {% elif current_url == 'summaries' %}Summaries
+                                    {% elif current_url == 'goal_summary' %}Goal Summary
+                                    {% elif current_url == 'financial_summary' %}Financial Summary
+                                    {% elif current_url == 'profile' %}Profile
+                                    {% elif current_url == 'change_password' %}Change Password
+                                    {% else %}Personal Assistant
+                                    {% endif %}
+                                {% endblock %}
+                            </div>
+                        </div>
+
+                        <div class="topbar-right">
+                            <a href="{% if active_notifications_count > 0 %}#active-notifications-panel{% else %}{% url 'dashboard' %}#dashboard-notifications{% endif %}"
+                               class="topbar-notif-btn {% if active_notifications_count > 0 %}has-alerts{% endif %}"
+                               aria-label="Notifications: {{ active_notifications_count }} unread"
+                               title="{% if active_notifications_count > 0 %}{{ active_notifications_count }} active notification{{ active_notifications_count|pluralize }}{% else %}No unread notifications{% endif %}">
+                                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                                </svg>
+                                <span class="topbar-notif-badge {% if active_notifications_count > 0 %}is-active{% endif %}">{{ active_notifications_count }}</span>
+                            </a>
+
+                            <button type="button" class="theme-toggle-btn js-theme-toggle" id="themeToggle" aria-label="Toggle dark mode" title="Toggle light/dark mode">
+                                <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="4"></circle>
+                                    <path d="M12 2v2"></path>
+                                    <path d="M12 20v2"></path>
+                                    <path d="M4.93 4.93l1.41 1.41"></path>
+                                    <path d="M17.66 17.66l1.41 1.41"></path>
+                                    <path d="M2 12h2"></path>
+                                    <path d="M20 12h2"></path>
+                                    <path d="M6.34 17.66l-1.41 1.41"></path>
+                                    <path d="M19.07 4.93l-1.41 1.41"></path>
+                                </svg>
+                                <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </header>
+            {% else %}
+                <!-- Subtle Top-Right Theme Toggle for Full-Height Auth Canvas -->
+                <div class="auth-floating-toggle">
+                    <button type="button" class="theme-toggle-btn js-theme-toggle" id="themeToggle" aria-label="Toggle dark mode" title="Toggle light/dark mode">
+                        <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="12" r="4"></circle>
+                            <path d="M12 2v2"></path>
+                            <path d="M12 20v2"></path>
+                            <path d="M4.93 4.93l1.41 1.41"></path>
+                            <path d="M17.66 17.66l1.41 1.41"></path>
+                            <path d="M2 12h2"></path>
+                            <path d="M20 12h2"></path>
+                            <path d="M6.34 17.66l-1.41 1.41"></path>
+                            <path d="M19.07 4.93l-1.41 1.41"></path>
+                        </svg>
+                        <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                        </svg>
+                    </button>
+                </div>
+            {% endif %}
+
+            <main class="main-content {% if not user.is_authenticated %}auth-canvas{% endif %}">
+                <div class="container {% if not user.is_authenticated %}auth-container{% endif %}">
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %}" role="alert">
+                                <div class="alert-content">
+                                    {% if message.tags == 'success' %}
+                                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                                        </svg>
+                                    {% elif message.tags == 'error' %}
+                                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                            <circle cx="12" cy="12" r="10"></circle>
+                                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                                        </svg>
+                                    {% elif message.tags == 'warning' %}
+                                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                                            <line x1="12" y1="9" x2="12" y2="13"></line>
+                                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                                        </svg>
+                                    {% else %}
+                                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                            <circle cx="12" cy="12" r="10"></circle>
+                                            <line x1="12" y1="16" x2="12" y2="12"></line>
+                                            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                                        </svg>
+                                    {% endif %}
+                                    <span>{{ message }}</span>
+                                </div>
+                                <button type="button" class="alert-close" aria-label="Close" onclick="this.parentElement.remove();">
+                                    <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                                    </svg>
+                                </button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    {% if user.is_authenticated and active_notifications %}
+                        <section id="active-notifications-panel" class="notification-panel" aria-label="Active notifications">
+                            <div class="notification-panel-header">
+                                <div class="notification-panel-title">
+                                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                                        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                                    </svg>
+                                    <span>Active Notifications</span>
+                                    <span class="badge badge-notification-count">{{ active_notifications_count }}</span>
+                                </div>
+                                {% if active_notifications_count > 1 %}
+                                    <form method="post" action="{% url 'notifications_dismiss_all' %}" class="inline-form">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                        <button type="submit" class="btn btn-secondary btn-sm">Dismiss All</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                            <ul class="notification-list">
+                                {% for notification in active_notifications %}
+                                    <li class="notification-item" role="status">
+                                        <div class="notification-item-body">
+                                            <div class="notification-message">{{ notification.message }}</div>
+                                            <div class="notification-meta">
+                                                Due: {{ notification.notification_time|date:"Y-m-d H:i" }}
+                                            </div>
+                                        </div>
+                                        <form method="post" action="{% url 'notification_dismiss' notification.pk %}" class="inline-form">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                            <button type="submit" class="btn btn-outline-primary btn-sm">Dismiss</button>
+                                        </form>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </section>
+                    {% endif %}
+
+                    {% block content %}{% endblock %}
+                </div>
+            </main>
+
+            <footer class="footer">
+                <div class="container">
+                    Personal Assistant Web Application
+                </div>
+            </footer>
+        </div>
+    </div>
+{% endwith %}
+
+    <script>
+        (function () {
+            var sidebar = document.getElementById('appSidebar');
+            var toggleBtn = document.getElementById('sidebarToggle');
+            var closeBtn = document.getElementById('sidebarClose');
+            var backdrop = document.getElementById('sidebarBackdrop');
+
+            function setSidebarOpen(open) {
+                if (!sidebar) return;
+                sidebar.classList.toggle('is-open', open);
+                if (backdrop) backdrop.classList.toggle('is-visible', open);
+                if (toggleBtn) toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                document.body.classList.toggle('sidebar-locked', open);
+            }
+
+            if (toggleBtn) {
+                toggleBtn.addEventListener('click', function () {
+                    setSidebarOpen(!sidebar.classList.contains('is-open'));
+                });
+            }
+            if (closeBtn) {
+                closeBtn.addEventListener('click', function () {
+                    setSidebarOpen(false);
+                });
+            }
+            if (backdrop) {
+                backdrop.addEventListener('click', function () {
+                    setSidebarOpen(false);
+                });
+            }
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape' && sidebar && sidebar.classList.contains('is-open')) {
+                    setSidebarOpen(false);
+                }
+            });
+
+            var themeButtons = document.querySelectorAll('.js-theme-toggle');
+            function syncThemeButtons(theme) {
+                var isDark = theme === 'dark';
+                themeButtons.forEach(function (btn) {
+                    btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+                    btn.setAttribute('title', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+                });
+            }
+
+            var currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+            syncThemeButtons(currentTheme);
+
+            themeButtons.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+                    var next = current === 'dark' ? 'light' : 'dark';
+                    document.documentElement.setAttribute('data-theme', next);
+                    try {
+                        localStorage.setItem('pa-theme', next);
+                    } catch (e) {}
+                    syncThemeButtons(next);
+                });
+            });
+
+            document.addEventListener('submit', function (event) {
+                var form = event.target;
+                if (form && form.hasAttribute('data-confirm')) {
+                    var message = form.getAttribute('data-confirm');
+                    if (!window.confirm(message)) {
+                        event.preventDefault();
+                    }
+                }
+            });
+        })();
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

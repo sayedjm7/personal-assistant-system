@@ -1,0 +1,95 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Appointments — Personal Assistant{% endblock %}
+{% block page_title %}Appointments{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <p class="page-subtitle">Your scheduled appointments arranged chronologically on a clean timeline.</p>
+    <a href="{% url 'appointment_create' %}" class="btn btn-primary">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        <span>New Appointment</span>
+    </a>
+</div>
+
+{% if appointments %}
+    <div class="timeline-feed" role="list" aria-label="Appointments timeline">
+        {% for appt in appointments %}
+            <article class="timeline-item" role="listitem">
+                <div class="timeline-rail" aria-hidden="true">
+                    <span class="timeline-dot"></span>
+                </div>
+
+                <div class="timeline-card">
+                    <div class="date-block" aria-hidden="true">
+                        <span class="date-block-month">{{ appt.start_datetime|date:"M" }}</span>
+                        <span class="date-block-day">{{ appt.start_datetime|date:"j" }}</span>
+                        <span class="date-block-weekday">{{ appt.start_datetime|date:"D" }}</span>
+                    </div>
+
+                    <div class="timeline-card-body">
+                        <div class="timeline-card-top">
+                            <h2 class="timeline-card-title">{{ appt.title }}</h2>
+                            <span class="schedule-type-tag is-appointment">Appointment</span>
+                        </div>
+
+                        <div class="timeline-card-meta">
+                            <span class="time-pill">
+                                <svg class="icon icon-xs" viewBox="0 0 24 24" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <polyline points="12 6 12 12 16 14"></polyline>
+                                </svg>
+                                <span>{{ appt.start_datetime|time:"H:i" }} &ndash; {{ appt.end_datetime|time:"H:i" }}</span>
+                            </span>
+                            <span class="timeline-date-full">
+                                {{ appt.start_datetime|date:"l, F j, Y" }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="timeline-card-actions">
+                        <a href="{% url 'appointment_edit' appt.pk %}"
+                           class="icon-btn"
+                           title="Edit appointment"
+                           aria-label="Edit appointment {{ appt.title }}">
+                            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                            </svg>
+                        </a>
+                        <form method="post"
+                              action="{% url 'appointment_delete' appt.pk %}"
+                              class="inline-form"
+                              data-confirm="Are you sure you want to delete the appointment '{{ appt.title }}'?">
+                            {% csrf_token %}
+                            <button type="submit"
+                                    class="icon-btn icon-btn-danger"
+                                    title="Delete appointment"
+                                    aria-label="Delete appointment {{ appt.title }}">
+                                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                                    <polyline points="3 6 5 6 21 6"></polyline>
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                </svg>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </article>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="card">
+        <div class="empty-state">
+            <span class="empty-state-icon" aria-hidden="true">
+                <svg class="icon icon-xl" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            </span>
+            <p class="empty-state-title">No appointments scheduled yet</p>
+            <p class="text-muted">Create your first appointment to keep track of meetings and visits.</p>
+            <a href="{% url 'appointment_create' %}" class="btn btn-primary mt-1">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                <span>Add Appointment</span>
+            </a>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}

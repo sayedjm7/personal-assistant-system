@@ -1,0 +1,217 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Expenses — Personal Assistant{% endblock %}
+{% block page_title %}Expenses{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <p class="page-subtitle">Track every transaction in one clean ledger. Recording or editing expenses recalculates matching budgets automatically.</p>
+    <div class="btn-group">
+        <a href="{% url 'financial_summary' %}" class="btn btn-outline-primary">Financial Summary</a>
+        <a href="{% url 'financial_status' %}" class="btn btn-secondary">Review Status</a>
+        <a href="{% url 'expense_create' %}" class="btn btn-primary">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <span>Record Expense</span>
+        </a>
+    </div>
+</div>
+
+<!-- Top KPI Summary Row -->
+<div class="bento-kpi-grid bento-kpi-grid-3 mb-2" aria-label="Expenses summary metrics">
+    <div class="bento-kpi-card">
+        <span class="bento-kpi-icon" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24">
+                <line x1="12" y1="1" x2="12" y2="23"></line>
+                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+            </svg>
+        </span>
+        <div class="bento-kpi-body">
+            <div class="bento-kpi-label">Total Recorded Spending</div>
+            <div class="bento-kpi-value mono-num">{{ total_expenses|floatformat:2 }}</div>
+            <div class="bento-kpi-meta">Cumulative across all entries</div>
+        </div>
+    </div>
+
+    <div class="bento-kpi-card">
+        <span class="bento-kpi-icon is-info" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24">
+                <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                <line x1="2" y1="10" x2="22" y2="10"></line>
+            </svg>
+        </span>
+        <div class="bento-kpi-body">
+            <div class="bento-kpi-label">Number of Expenses</div>
+            <div class="bento-kpi-value">{{ expenses|length }}</div>
+            <div class="bento-kpi-meta">Recorded transaction{{ expenses|length|pluralize }}</div>
+        </div>
+    </div>
+
+    <div class="bento-kpi-card">
+        <span class="bento-kpi-icon is-success" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24">
+                <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                <line x1="7" y1="7" x2="7.01" y2="7"></line>
+            </svg>
+        </span>
+        <div class="bento-kpi-body">
+            <div class="bento-kpi-label" id="topCategoryLabel">{% if expenses %}Top Category{% else %}Latest Category{% endif %}</div>
+            <div class="bento-kpi-value" id="topCategoryValue">
+                {% if expenses %}{{ expenses.0.category }}{% else %}&mdash;{% endif %}
+            </div>
+            <div class="bento-kpi-meta" id="topCategoryMeta">
+                {% if expenses %}Latest on {{ expenses.0.date|date:"M j, Y" }}{% else %}No categories yet{% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modern Financial Transaction Ledger Card -->
+<section class="card ledger-card" aria-label="Expenses transaction ledger">
+    {% if expenses %}
+        <div class="card-header-row">
+            <div>
+                <h2 class="section-heading mb-0">Transaction Ledger</h2>
+                <p class="text-muted small-text mb-0">Sorted by most recent date first.</p>
+            </div>
+            <span class="badge badge-category">{{ expenses|length }} entr{{ expenses|length|pluralize:"y,ies" }}</span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="data-table ledger-table" id="expensesLedgerTable">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Description</th>
+                        <th>Category</th>
+                        <th class="text-right">Amount</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for expense in expenses %}
+                        <tr data-expense-category="{{ expense.category }}" data-expense-amount="{{ expense.amount }}">
+                            <td class="ledger-date">
+                                <span class="ledger-date-badge">
+                                    <svg class="icon icon-xs" viewBox="0 0 24 24" aria-hidden="true">
+                                        <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                                    </svg>
+                                    <span>{{ expense.date|date:"M j" }}</span>
+                                    <span class="ledger-date-year">{{ expense.date|date:"Y" }}</span>
+                                </span>
+                            </td>
+                            <td class="ledger-desc">
+                                {% if expense.description %}
+                                    {{ expense.description }}
+                                {% else %}
+                                    <span class="ledger-desc-muted">No description</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="ledger-category-tag" data-category-pill="{{ expense.category }}">
+                                    <span class="ledger-category-dot" aria-hidden="true"></span>
+                                    <span>{{ expense.category }}</span>
+                                </span>
+                            </td>
+                            <td class="text-right ledger-amount">{{ expense.amount|floatformat:2 }}</td>
+                            <td class="actions-cell">
+                                <a href="{% url 'expense_edit' expense.pk %}"
+                                   class="icon-btn"
+                                   title="Edit expense"
+                                   aria-label="Edit {{ expense.category }} expense">
+                                    <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                                    </svg>
+                                </a>
+                                <form method="post"
+                                      action="{% url 'expense_delete' expense.pk %}"
+                                      class="inline-form"
+                                      data-confirm="Are you sure you want to delete this {{ expense.category }} expense of {{ expense.amount|floatformat:2 }}?">
+                                    {% csrf_token %}
+                                    <button type="submit"
+                                            class="icon-btn icon-btn-danger"
+                                            title="Delete expense"
+                                            aria-label="Delete {{ expense.category }} expense">
+                                        <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                                            <polyline points="3 6 5 6 21 6"></polyline>
+                                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                        </svg>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <span class="empty-state-icon" aria-hidden="true">
+                <svg class="icon icon-xl" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+            </span>
+            <p class="empty-state-title">No expenses recorded yet</p>
+            <p class="text-muted">Add your first expense to begin tracking spending against your budgets.</p>
+            <a href="{% url 'expense_create' %}" class="btn btn-primary mt-1">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                <span>Record Expense</span>
+            </a>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        function categoryTone(name) {
+            var str = (name || '').trim().toLowerCase();
+            var hash = 0;
+            for (var i = 0; i < str.length; i++) {
+                hash = ((hash << 5) - hash) + str.charCodeAt(i);
+                hash |= 0;
+            }
+            return Math.abs(hash) % 6;
+        }
+
+        document.querySelectorAll('[data-category-pill]').forEach(function (pill) {
+            pill.setAttribute('data-cat-tone', String(categoryTone(pill.getAttribute('data-category-pill'))));
+        });
+
+        var table = document.getElementById('expensesLedgerTable');
+        var valEl = document.getElementById('topCategoryValue');
+        var metaEl = document.getElementById('topCategoryMeta');
+        if (!table || !valEl || !metaEl) return;
+
+        var totals = {};
+        var grandTotal = 0;
+        table.querySelectorAll('tbody tr[data-expense-category]').forEach(function (row) {
+            var rawCat = (row.getAttribute('data-expense-category') || '').trim();
+            var amt = parseFloat(row.getAttribute('data-expense-amount') || '0');
+            if (!rawCat || isNaN(amt)) return;
+            var key = rawCat.toLowerCase();
+            if (!totals[key]) {
+                totals[key] = { label: rawCat, total: 0, count: 0 };
+            }
+            totals[key].total += amt;
+            totals[key].count += 1;
+            grandTotal += amt;
+        });
+
+        var top = null;
+        Object.keys(totals).forEach(function (k) {
+            if (!top || totals[k].total > top.total) {
+                top = totals[k];
+            }
+        });
+
+        if (top) {
+            valEl.textContent = top.label;
+            var share = grandTotal > 0 ? Math.round((top.total / grandTotal) * 100) : 0;
+            metaEl.textContent = top.total.toFixed(2) + ' (' + share + '% · ' + top.count + (top.count === 1 ? ' entry' : ' entries') + ')';
+        }
+    })();
+</script>
+{% endblock %}

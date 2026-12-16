@@ -1,0 +1,446 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Dashboard — Personal Assistant{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Top Bar: Welcome Greeting + Quick Actions -->
+<div class="bento-hero">
+    <div>
+        <h1 class="bento-greeting">Welcome, {{ profile.full_name|default:request.user.email }}</h1>
+        <p class="bento-date-window">
+            7-day overview &middot; {{ window_start|date:"M j" }} &ndash; {{ window_end|date:"M j, Y" }}
+        </p>
+    </div>
+    <div class="bento-quick-actions">
+        <a href="{% url 'appointment_create' %}" class="btn btn-secondary btn-sm">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <span>Appointment</span>
+        </a>
+        <a href="{% url 'task_create' %}" class="btn btn-secondary btn-sm">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <span>Task</span>
+        </a>
+        <a href="{% url 'expense_create' %}" class="btn btn-primary btn-sm">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <span>Expense</span>
+        </a>
+    </div>
+</div>
+
+<!-- 4 Compact Horizontal KPI Stat Cards -->
+<div class="bento-kpi-grid" aria-label="Key overview metrics">
+    <a href="{% url 'appointments_list' %}" class="bento-kpi-card">
+        <span class="bento-kpi-icon" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+        </span>
+        <div class="bento-kpi-body">
+            <div class="bento-kpi-label">Upcoming Schedule</div>
+            <div class="bento-kpi-value">{{ counts.upcoming_appointments|add:counts.upcoming_events }}</div>
+            <div class="bento-kpi-meta">{{ counts.upcoming_appointments }} appt &middot; {{ counts.upcoming_events }} event</div>
+        </div>
+    </a>
+
+    <a href="{% url 'tasks_list' %}" class="bento-kpi-card">
+        <span class="bento-kpi-icon is-warning" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24">
+                <polyline points="9 11 12 14 22 4"></polyline>
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+            </svg>
+        </span>
+        <div class="bento-kpi-body">
+            <div class="bento-kpi-label">Pending Tasks</div>
+            <div class="bento-kpi-value">{{ counts.pending_tasks }}</div>
+            <div class="bento-kpi-meta">To Do &amp; In Progress</div>
+        </div>
+    </a>
+
+    <a href="{% url 'goal_summary' %}" class="bento-kpi-card">
+        <span class="bento-kpi-icon is-success" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10"></circle>
+                <circle cx="12" cy="12" r="6"></circle>
+                <circle cx="12" cy="12" r="2"></circle>
+            </svg>
+        </span>
+        <div class="bento-kpi-body">
+            <div class="bento-kpi-label">Active Goals</div>
+            <div class="bento-kpi-value">{{ counts.active_goals }}</div>
+            <div class="bento-kpi-meta">In progress</div>
+        </div>
+    </a>
+
+    <a href="{% url 'financial_status' %}" class="bento-kpi-card">
+        <span class="bento-kpi-icon is-info" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24">
+                <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path>
+                <path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path>
+                <path d="M18 12a2 2 0 0 0 0 4h4v-4z"></path>
+            </svg>
+        </span>
+        <div class="bento-kpi-body">
+            <div class="bento-kpi-label">Active Budgets</div>
+            <div class="bento-kpi-value">{{ counts.current_budgets }}</div>
+            <div class="bento-kpi-meta">Tracked today</div>
+        </div>
+    </a>
+</div>
+
+<!-- Asymmetric 2-Column Bento Grid (65% Left / 35% Right) -->
+<div class="bento-grid">
+    <!-- Left Column (65%): Upcoming Schedule + Pending Tasks -->
+    <div class="bento-col-main">
+        <!-- Upcoming Schedule Timeline (Appointments & Events) -->
+        <section class="bento-card" aria-labelledby="heading-schedule">
+            <div class="bento-card-header">
+                <div>
+                    <h2 id="heading-schedule" class="bento-card-title">
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                        <span>Upcoming Schedule</span>
+                    </h2>
+                    <p class="bento-card-subtitle">Appointments &amp; events scheduled within the next 7 days</p>
+                </div>
+                <div class="bento-card-actions">
+                    <a href="{% url 'appointments_list' %}" class="btn btn-ghost btn-xs">Appointments</a>
+                    <a href="{% url 'events_list' %}" class="btn btn-ghost btn-xs">Events</a>
+                </div>
+            </div>
+
+            {% if upcoming_appointments or upcoming_events %}
+                <ul class="schedule-timeline" id="upcomingScheduleTimeline">
+                    {% for appt in upcoming_appointments %}
+                        <li class="schedule-item" data-sort-key="{{ appt.start_datetime|date:'YmdHis' }}">
+                            <div class="date-badge" aria-hidden="true">
+                                <span class="date-badge-month">{{ appt.start_datetime|date:"M" }}</span>
+                                <span class="date-badge-day">{{ appt.start_datetime|date:"j" }}</span>
+                            </div>
+                            <div class="schedule-item-body">
+                                <div class="schedule-item-head">
+                                    <span class="schedule-item-title">{{ appt.title }}</span>
+                                    <span class="schedule-type-tag is-appointment">Appointment</span>
+                                </div>
+                                <div class="schedule-item-meta">
+                                    <span class="schedule-time-chip">
+                                        <svg class="icon icon-xs" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                                        <span>{{ appt.start_datetime|date:"D" }} &middot; {{ appt.start_datetime|date:"H:i" }} &ndash; {{ appt.end_datetime|date:"H:i" }}</span>
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="schedule-item-actions">
+                                <a href="{% url 'appointment_edit' appt.pk %}" class="btn btn-secondary btn-xs">Edit</a>
+                            </div>
+                        </li>
+                    {% endfor %}
+
+                    {% for event in upcoming_events %}
+                        <li class="schedule-item" data-sort-key="{{ event.event_datetime|date:'YmdHis' }}">
+                            <div class="date-badge is-event" aria-hidden="true">
+                                <span class="date-badge-month">{{ event.event_datetime|date:"M" }}</span>
+                                <span class="date-badge-day">{{ event.event_datetime|date:"j" }}</span>
+                            </div>
+                            <div class="schedule-item-body">
+                                <div class="schedule-item-head">
+                                    <span class="schedule-item-title">{{ event.title }}</span>
+                                    <span class="schedule-type-tag is-event">Event</span>
+                                </div>
+                                <div class="schedule-item-meta">
+                                    <span class="schedule-time-chip">
+                                        <svg class="icon icon-xs" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                                        <span>{{ event.event_datetime|date:"D" }} at {{ event.event_datetime|date:"H:i" }}</span>
+                                    </span>
+                                    {% with reminder_count=event.notifications.all|length %}
+                                        {% if reminder_count %}
+                                            <span class="badge badge-reminder-scheduled">{{ reminder_count }} reminder{{ reminder_count|pluralize }}</span>
+                                        {% endif %}
+                                    {% endwith %}
+                                </div>
+                            </div>
+                            <div class="schedule-item-actions">
+                                <a href="{% url 'event_edit' event.pk %}" class="btn btn-secondary btn-xs">Edit</a>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <div class="empty-state empty-state-compact">
+                    <p class="empty-state-title">Your schedule is clear</p>
+                    <p class="text-muted small-text mb-1">No appointments or events in the next 7 days.</p>
+                    <div class="btn-group" style="justify-content: center;">
+                        <a href="{% url 'appointment_create' %}" class="btn btn-secondary btn-sm">Add Appointment</a>
+                        <a href="{% url 'event_create' %}" class="btn btn-outline-primary btn-sm">Add Event</a>
+                    </div>
+                </div>
+            {% endif %}
+        </section>
+
+        <!-- Pending Tasks (Colored Left Priority Borders) -->
+        <section class="bento-card" aria-labelledby="heading-tasks">
+            <div class="bento-card-header">
+                <div>
+                    <h2 id="heading-tasks" class="bento-card-title">
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <polyline points="9 11 12 14 22 4"></polyline>
+                            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                        </svg>
+                        <span>Pending Tasks</span>
+                    </h2>
+                    <p class="bento-card-subtitle">To Do &amp; In Progress items ordered by due date</p>
+                </div>
+                <div class="bento-card-actions">
+                    <a href="{% url 'tasks_list' %}" class="btn btn-ghost btn-xs">View All</a>
+                    <a href="{% url 'task_create' %}" class="btn btn-outline-primary btn-xs">+ Add</a>
+                </div>
+            </div>
+
+            {% if pending_tasks %}
+                <ul class="task-bento-list">
+                    {% for task in pending_tasks %}
+                        <li class="task-bento-item priority-{{ task.priority|lower }}">
+                            <div class="task-bento-main">
+                                <div class="task-bento-title">{{ task.title }}</div>
+                                <div class="task-bento-due">
+                                    <svg class="icon icon-xs" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                                    <span>Due {{ task.due_datetime|date:"M j, Y · H:i" }}</span>
+                                </div>
+                            </div>
+                            <div class="task-bento-aside">
+                                <span class="badge badge-priority-{{ task.priority|lower }}">{{ task.priority }}</span>
+                                <span class="badge {% if task.status == 'In Progress' %}badge-status-progress{% else %}badge-status-todo{% endif %}">
+                                    {{ task.status }}
+                                </span>
+                                <a href="{% url 'task_edit' task.pk %}" class="btn btn-ghost btn-xs">Edit</a>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <div class="empty-state empty-state-compact">
+                    <p class="empty-state-title">No pending tasks</p>
+                    <p class="text-muted small-text mb-0">All caught up — no To Do or In Progress tasks right now.</p>
+                </div>
+            {% endif %}
+        </section>
+    </div>
+
+    <!-- Right Column (35%): Active Goals (SVG Rings) + Current Budget Status (SVG Radial Gauges) -->
+    <div class="bento-col-side">
+        <!-- Active Goals with SVG Circular Progress Rings -->
+        <section class="bento-card" aria-labelledby="heading-goals">
+            <div class="bento-card-header">
+                <div>
+                    <h2 id="heading-goals" class="bento-card-title">
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <circle cx="12" cy="12" r="6"></circle>
+                            <circle cx="12" cy="12" r="2"></circle>
+                        </svg>
+                        <span>Active Goals</span>
+                    </h2>
+                    <p class="bento-card-subtitle">Live progress toward your milestones</p>
+                </div>
+                <div class="bento-card-actions">
+                    <a href="{% url 'goal_summary' %}" class="btn btn-ghost btn-xs">Summary</a>
+                    <a href="{% url 'goals_list' %}" class="btn btn-outline-primary btn-xs">Manage</a>
+                </div>
+            </div>
+
+            {% if active_goals %}
+                <ul class="goal-ring-list">
+                    {% for goal in active_goals %}
+                        <li class="goal-ring-item">
+                            <div class="progress-ring"
+                                 role="progressbar"
+                                 aria-valuenow="{{ goal.progress|floatformat:0 }}"
+                                 aria-valuemin="0"
+                                 aria-valuemax="100"
+                                 aria-label="{{ goal.title }} progress {{ goal.progress|floatformat:0 }} percent">
+                                <svg class="progress-ring-svg" viewBox="0 0 44 44" aria-hidden="true">
+                                    <circle class="progress-ring-track" cx="22" cy="22" r="18"></circle>
+                                    <circle class="progress-ring-fill {% if goal.progress <= 0 %}is-zero{% endif %}"
+                                            cx="22" cy="22" r="18"
+                                            style="--pct: {{ goal.progress|floatformat:0 }};"></circle>
+                                </svg>
+                                <span class="progress-ring-value">{{ goal.progress|floatformat:0 }}%</span>
+                            </div>
+
+                            <div class="goal-ring-info">
+                                <div class="goal-ring-title">{{ goal.title }}</div>
+                                <div class="goal-ring-footer">
+                                    <span class="badge badge-status-active">{{ goal.status }}</span>
+                                    <a href="{% url 'goal_edit' goal.pk %}" class="goal-ring-edit">Update &rarr;</a>
+                                </div>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <div class="empty-state empty-state-compact">
+                    <p class="empty-state-title">No active goals</p>
+                    <p class="text-muted small-text mb-1">Track milestones from 0% to 100%.</p>
+                    <a href="{% url 'goal_create' %}" class="btn btn-outline-primary btn-sm">Add Goal</a>
+                </div>
+            {% endif %}
+        </section>
+
+        <!-- Current Budget Status with SVG Circular Radial Gauges -->
+        <section class="bento-card" aria-labelledby="heading-budgets">
+            <div class="bento-card-header">
+                <div>
+                    <h2 id="heading-budgets" class="bento-card-title">
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path>
+                            <path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path>
+                            <path d="M18 12a2 2 0 0 0 0 4h4v-4z"></path>
+                        </svg>
+                        <span>Current Budget Status</span>
+                    </h2>
+                    <p class="bento-card-subtitle">Active on {{ today|date:"M j, Y" }}</p>
+                </div>
+                <div class="bento-card-actions">
+                    <a href="{% url 'financial_status' %}" class="btn btn-ghost btn-xs">Review</a>
+                    <a href="{% url 'budget_create' %}" class="btn btn-outline-primary btn-xs">+ Add</a>
+                </div>
+            </div>
+
+            {% if current_budget_statuses %}
+                <div class="budget-gauge-list">
+                    {% for item in current_budget_statuses %}
+                        {% with budget=item.budget %}
+                        <article class="budget-gauge-card {% if item.is_exceeded %}is-exceeded{% elif item.is_threshold_reached %}is-threshold{% else %}is-normal{% endif %}">
+                            <div class="radial-gauge {% if item.is_exceeded %}is-exceeded{% elif item.is_threshold_reached %}is-threshold{% else %}is-normal{% endif %}"
+                                 role="progressbar"
+                                 aria-valuenow="{{ item.percent_used|floatformat:0 }}"
+                                 aria-valuemin="0"
+                                 aria-valuemax="100"
+                                 aria-label="{{ item.category_label }} budget {{ item.percent_used|floatformat:0 }} percent spent">
+                                <svg class="radial-gauge-svg" viewBox="0 0 48 48" aria-hidden="true">
+                                    <circle class="radial-gauge-track" cx="24" cy="24" r="20"></circle>
+                                    <circle class="radial-gauge-fill {% if item.is_exceeded %}is-exceeded{% elif item.is_threshold_reached %}is-threshold{% else %}is-normal{% endif %} {% if item.progress_width <= 0 %}is-zero{% endif %}"
+                                            cx="24" cy="24" r="20"
+                                            style="--pct: {{ item.progress_width|floatformat:0 }};"></circle>
+                                </svg>
+                                <div class="radial-gauge-center">
+                                    <span class="radial-gauge-pct">{{ item.percent_used|floatformat:0 }}%</span>
+                                </div>
+                            </div>
+
+                            <div class="budget-gauge-body">
+                                <div class="budget-gauge-head">
+                                    <h3 class="budget-gauge-title">{{ item.category_label }}</h3>
+                                    <span class="badge {% if item.is_exceeded %}badge-budget-exceeded{% elif item.is_threshold_reached %}badge-budget-threshold{% else %}badge-budget-normal{% endif %}">
+                                        {{ item.status }}
+                                    </span>
+                                </div>
+                                <div class="budget-gauge-period">
+                                    {{ budget.start_date|date:"M j" }} &ndash; {{ budget.end_date|date:"M j" }} &middot; Limit {{ budget.amount|floatformat:2 }}
+                                </div>
+                                <div class="budget-gauge-amounts">
+                                    <div class="budget-gauge-metric">
+                                        <span class="budget-gauge-metric-label">Spent</span>
+                                        <span class="budget-gauge-metric-val">{{ item.spent|floatformat:2 }}</span>
+                                    </div>
+                                    <div class="budget-gauge-metric">
+                                        <span class="budget-gauge-metric-label">Remaining</span>
+                                        <span class="budget-gauge-metric-val {% if item.remaining < 0 %}is-negative{% else %}is-positive{% endif %}">
+                                            {{ item.remaining|floatformat:2 }}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </article>
+                        {% endwith %}
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state empty-state-compact">
+                    <p class="empty-state-title">No active budgets today</p>
+                    <p class="text-muted small-text mb-1">Create a budget covering today to monitor spending.</p>
+                    <a href="{% url 'budget_create' %}" class="btn btn-primary btn-sm">Create Budget</a>
+                </div>
+            {% endif %}
+        </section>
+    </div>
+</div>
+
+<!-- Due In-App Notifications (BR11) -->
+<section id="dashboard-notifications" class="bento-card bento-notifications-card" aria-labelledby="heading-notifications">
+    <div class="bento-card-header">
+        <div>
+            <h2 id="heading-notifications" class="bento-card-title">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                </svg>
+                <span>Due In-App Notifications</span>
+            </h2>
+            <p class="bento-card-subtitle">Unread event reminders and budget alerts due now</p>
+        </div>
+        {% if due_notifications|length > 1 %}
+            <form method="post" action="{% url 'notifications_dismiss_all' %}" class="inline-form">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'dashboard' %}">
+                <button type="submit" class="btn btn-secondary btn-xs">Dismiss All</button>
+            </form>
+        {% endif %}
+    </div>
+
+    {% if due_notifications %}
+        <ul class="dashboard-list">
+            {% for notification in due_notifications %}
+                <li class="dashboard-list-item">
+                    <div class="dashboard-item-main">
+                        <div class="dashboard-item-title">{{ notification.message }}</div>
+                        <div class="dashboard-item-meta">
+                            Due: {{ notification.notification_time|date:"Y-m-d H:i" }}
+                            {% if notification.budget_id %}
+                                &middot; <span class="badge badge-budget-threshold">Budget Alert</span>
+                            {% elif notification.event_id %}
+                                &middot; <span class="badge badge-reminder-due">Event Reminder</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <form method="post" action="{% url 'notification_dismiss' notification.pk %}" class="inline-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{% url 'dashboard' %}">
+                        <button type="submit" class="btn btn-outline-primary btn-xs">Dismiss</button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <div class="empty-state empty-state-compact">
+            <p class="empty-state-title">All caught up</p>
+            <p class="text-muted small-text mb-0">You have no due unread notifications right now.</p>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        var timeline = document.getElementById('upcomingScheduleTimeline');
+        if (!timeline) return;
+        var items = Array.prototype.slice.call(timeline.querySelectorAll('.schedule-item'));
+        if (items.length <= 1) return;
+        items.sort(function (a, b) {
+            var ka = a.getAttribute('data-sort-key') || '';
+            var kb = b.getAttribute('data-sort-key') || '';
+            return ka < kb ? -1 : (ka > kb ? 1 : 0);
+        });
+        items.forEach(function (item) {
+            timeline.appendChild(item);
+        });
+    })();
+</script>
+{% endblock %}
