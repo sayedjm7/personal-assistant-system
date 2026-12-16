@@ -26,6 +26,7 @@
     --accent-soft-hover: rgba(15, 118, 110, 0.16);
     --accent-border: rgba(15, 118, 110, 0.26);
     --accent-text: #0f766e;
+    --accent-on: #ffffff;
     --accent-ring: rgba(15, 118, 110, 0.22);
     --accent-shadow: rgba(15, 118, 110, 0.28);
     --accent-shadow-hover: rgba(15, 118, 110, 0.34);
@@ -170,17 +171,18 @@
     --text-secondary: #d4d4d8;
     --text-muted: #a1a1aa;
 
-    /* Vibrant Accents & Semantic Tokens */
-    --accent: #6366f1;
-    --accent-hover: #818cf8;
-    --accent-gradient-end: #818cf8;
-    --accent-soft: rgba(99, 102, 241, 0.16);
-    --accent-soft-hover: rgba(99, 102, 241, 0.24);
-    --accent-border: rgba(99, 102, 241, 0.34);
-    --accent-text: #a5b4fc;
-    --accent-ring: rgba(99, 102, 241, 0.36);
-    --accent-shadow: rgba(99, 102, 241, 0.28);
-    --accent-shadow-hover: rgba(99, 102, 241, 0.32);
+    /* Warm Creamy Accents & Semantic Tokens */
+    --accent: #EADBC8;
+    --accent-hover: #DEC9AE;
+    --accent-gradient-end: #DEC9AE;
+    --accent-soft: rgba(234, 219, 200, 0.12);
+    --accent-soft-hover: rgba(234, 219, 200, 0.18);
+    --accent-border: rgba(234, 219, 200, 0.30);
+    --accent-text: #EADBC8;
+    --accent-on: #121212;
+    --accent-ring: rgba(234, 219, 200, 0.25);
+    --accent-shadow: rgba(234, 219, 200, 0.18);
+    --accent-shadow-hover: rgba(234, 219, 200, 0.25);
 
     --success: #10b981;
     --success-hover: #34d399;
@@ -420,7 +422,7 @@ hr.divider {
     height: 30px;
     border-radius: 8px;
     background: linear-gradient(135deg, var(--accent), var(--accent-gradient-end));
-    color: #ffffff;
+    color: var(--accent-on);
     box-shadow: 0 2px 8px var(--accent-shadow);
     flex-shrink: 0;
 }
@@ -1238,11 +1240,12 @@ hr.divider {
     letter-spacing: 0.08em;
     line-height: 1.2;
     background-color: var(--accent);
-    color: #ffffff;
+    color: var(--accent-on);
 }
 
 .date-badge.is-event .date-badge-month {
     background-color: var(--info);
+    color: #ffffff;
 }
 
 .date-badge-day {
@@ -1835,13 +1838,13 @@ textarea {
 
 .btn-primary {
     background-color: var(--accent);
-    color: #ffffff;
+    color: var(--accent-on);
     box-shadow: 0 1px 2px var(--accent-shadow);
 }
 
 .btn-primary:hover {
     background-color: var(--accent-hover);
-    color: #ffffff;
+    color: var(--accent-on);
     box-shadow: 0 4px 12px var(--accent-shadow-hover);
 }
 
@@ -2293,7 +2296,7 @@ textarea {
 
 .badge-notification-count {
     background-color: var(--accent);
-    color: #ffffff;
+    color: var(--accent-on);
 }
 
 .notification-list {
@@ -3475,12 +3478,13 @@ textarea {
     text-transform: uppercase;
     letter-spacing: 0.08em;
     background-color: var(--accent);
-    color: #ffffff;
+    color: var(--accent-on);
     line-height: 1.2;
 }
 
 .date-block.is-event .date-block-month {
     background-color: var(--info);
+    color: #ffffff;
 }
 
 .date-block-day {
@@ -3719,7 +3723,7 @@ textarea {
 
 .status-pill-btn.is-active.is-progress-pill {
     background-color: var(--accent);
-    color: #ffffff;
+    color: var(--accent-on);
 }
 
 .status-pill-btn.is-active.is-done-pill {
@@ -4179,7 +4183,7 @@ textarea {
 .quick-filter-pill.is-active {
     background-color: var(--accent);
     border-color: var(--accent);
-    color: #ffffff;
+    color: var(--accent-on);
 }
 
 /* Active Filter Summary Chips inside KPI Card */
@@ -4444,7 +4448,7 @@ textarea {
     height: 48px;
     border-radius: 14px;
     background: linear-gradient(135deg, var(--accent), var(--accent-gradient-end));
-    color: #ffffff;
+    color: var(--accent-on);
     box-shadow: 0 6px 18px var(--accent-shadow);
     margin-bottom: 0.7rem;
 }
@@ -4519,7 +4523,7 @@ textarea {
     font-size: 1.5rem;
     font-weight: 800;
     letter-spacing: -0.02em;
-    color: #ffffff;
+    color: var(--accent-on);
     background: linear-gradient(135deg, var(--accent), var(--accent-gradient-end));
     box-shadow: 0 6px 18px var(--accent-shadow);
     margin-bottom: 0.95rem;
