@@ -26,8 +26,8 @@ A full-stack Personal Assistant web application built with Django and SQLite for
 ### 1. Clone the Repository
 
 ```bash
-git clone <repository-url>
-cd Personal_Assistant_Project
+git clone https://github.com/sayedjm7/personal-assistant-system.git
+cd personal-assistant-system
 ```
 
 ### 2. Create and Activate a Virtual Environment
